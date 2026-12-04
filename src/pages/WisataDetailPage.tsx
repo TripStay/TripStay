@@ -1,0 +1,246 @@
+import React, { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Heart,
+  Share2,
+  MapPin,
+  Star,
+  Clock,
+  Ticket,
+  Check,
+  Users,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { formatIDR } from '../utils/format';
+
+export const WisataDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { wisataList, reviews, isFavorite, toggleFavorite, setBookingDraft, showToast } = useApp();
+
+  const wisata = wisataList.find((w) => w.id === id) || wisataList[0];
+  const [visitDate, setVisitDate] = useState('2026-12-10');
+  const [guests, setGuests] = useState(2);
+
+  const wisataReviews = reviews.filter((r) => r.itemId === wisata.id);
+  const favorited = isFavorite('wisata', wisata.id);
+
+  const handleBookTicket = () => {
+    setBookingDraft({
+      itemType: 'wisata',
+      itemId: wisata.id,
+      checkIn: visitDate,
+      checkOut: visitDate,
+      guests,
+      notes: '',
+    });
+    navigate(`/reserve/wisata/${wisata.id}`);
+  };
+
+  return (
+    <div className="bg-[#FAF9F6] min-h-screen pb-24 md:pb-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(window.location.href).catch(() => {});
+                showToast('Tautan destinasi disalin!');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E5E4DE] text-xs font-semibold"
+            >
+              <Share2 className="w-4 h-4" />
+              Bagikan
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleFavorite('wisata', wisata.id, wisata.name)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold ${
+                favorited
+                  ? 'bg-[#FDF0EC] border-[#EA5B3C] text-[#EA5B3C]'
+                  : 'bg-white border-[#E5E4DE] text-[#161616]'
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${favorited ? 'fill-[#EA5B3C]' : ''}`} />
+              {favorited ? 'Tersimpan' : 'Simpan'}
+            </button>
+          </div>
+        </div>
+
+        {/* Hero Image */}
+        <div className="rounded-3xl overflow-hidden aspect-[16/8] bg-[#E5E4DE] shadow-editorial hero-stagger">
+          <img src={wisata.image} alt={wisata.name} className="w-full h-full object-cover" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-8 space-y-5">
+              <div className="flex items-center gap-3">
+                <span className="px-3 py-1 rounded-full bg-[#EDF6FE] text-[11px] font-bold uppercase tracking-wider text-[#161616]">
+                  Destinasi Wisata
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold">
+                  <Star className="w-4 h-4 fill-[#F6D567] text-[#F6D567]" />
+                  {wisata.rating} ({wisata.reviewCount.toLocaleString('id-ID')} ulasan)
+                </span>
+              </div>
+
+              <div>
+                <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616]">
+                  {wisata.name}
+                </h1>
+                <p className="inline-flex items-center gap-1.5 text-sm text-[#666662] mt-2">
+                  <MapPin className="w-4 h-4 text-[#EA5B3C]" />
+                  {wisata.location}
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-[#E5E4DE]">
+                <h2 className="font-display text-xl font-bold text-[#161616] mb-2">
+                  Tentang Destinasi
+                </h2>
+                <p className="text-sm sm:text-base text-[#666662] leading-relaxed">
+                  {wisata.description}
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-[#E5E4DE] space-y-3">
+                <h2 className="font-display text-xl font-bold text-[#161616]">
+                  Informasi Kunjungan
+                </h2>
+                <ul className="space-y-2.5 text-sm text-[#666662]">
+                  <li className="flex items-center gap-2.5">
+                    <Clock className="w-4 h-4 text-[#EA5B3C]" />
+                    <span>
+                      Jam buka: <strong className="text-[#161616]">{wisata.openHours}</strong>
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Ticket className="w-4 h-4 text-[#EA5B3C]" />
+                    <span>
+                      Tiket masuk:{' '}
+                      <strong className="text-[#161616]">
+                        {formatIDR(wisata.ticketPrice)}/orang
+                      </strong>
+                    </span>
+                  </li>
+                </ul>
+                <div className="pt-2 flex flex-wrap gap-2">
+                  {wisata.facilities.map((f) => (
+                    <span
+                      key={f}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#E5E4DE] text-xs font-medium text-[#161616]"
+                    >
+                      <Check className="w-3.5 h-3.5 text-[#EA5B3C]" />
+                      {f}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-8 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-xl font-bold text-[#161616]">Ulasan Pengunjung</h2>
+                <Link
+                  to={`/review/wisata/${wisata.id}`}
+                  className="text-xs font-semibold text-[#EA5B3C] hover:underline"
+                >
+                  + Tulis Ulasan
+                </Link>
+              </div>
+              {wisataReviews.length === 0 ? (
+                <p className="text-sm text-[#666662]">Belum ada ulasan untuk destinasi ini.</p>
+              ) : (
+                wisataReviews.map((rev) => (
+                  <div key={rev.id} className="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E4DE]">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-sm font-bold text-[#161616]">{rev.userName}</span>
+                      <span className="text-xs font-bold">★ {rev.rating}.0</span>
+                    </div>
+                    <p className="text-sm text-[#666662]">{rev.comment}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Ticket Booking Card */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-24">
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-7 shadow-editorial space-y-5">
+              <div className="pb-4 border-b border-[#E5E4DE]">
+                <p className="text-xs text-[#666662]">Tiket Masuk Resmi</p>
+                <p className="font-display text-3xl font-bold text-[#161616]">
+                  {formatIDR(wisata.ticketPrice)}
+                  <span className="font-sans text-sm font-normal text-[#666662]"> / orang</span>
+                </p>
+              </div>
+
+              <label className="block px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C8C87]">
+                  TANGGAL KUNJUNGAN
+                </span>
+                <input
+                  type="date"
+                  value={visitDate}
+                  onChange={(e) => setVisitDate(e.target.value)}
+                  className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5 focus:outline-none"
+                />
+              </label>
+
+              <div className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-medium text-[#161616]">
+                  <Users className="w-4 h-4 text-[#EA5B3C]" />
+                  <span>Jumlah Pengunjung</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
+                    className="w-7 h-7 rounded-lg border border-[#E5E4DE] bg-white font-bold"
+                  >
+                    -
+                  </button>
+                  <span className="text-sm font-bold w-6 text-center">{guests}</span>
+                  <button
+                    type="button"
+                    onClick={() => setGuests((g) => Math.min(20, g + 1))}
+                    className="w-7 h-7 rounded-lg border border-[#E5E4DE] bg-white font-bold"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-sm pt-1">
+                <span className="text-[#666662]">Estimasi Subtotal ({guests} tiket)</span>
+                <span className="font-bold text-[#161616]">
+                  {formatIDR(wisata.ticketPrice * guests)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleBookTicket}
+                className="w-full py-4 rounded-xl bg-[#161616] hover:bg-[#2c2c2c] active:scale-[0.99] text-white font-semibold text-sm transition-all"
+              >
+                Lihat Tiket / Pesan
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+};

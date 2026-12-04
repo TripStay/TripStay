@@ -1,0 +1,342 @@
+import React, { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Heart,
+  Share2,
+  MapPin,
+  Star,
+  Wifi,
+  BedDouble,
+  Wind,
+  Car,
+  Check,
+  CalendarDays,
+  Users,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { AvailabilityCalendar } from '../components/AvailabilityCalendar';
+import { formatIDR } from '../utils/format';
+
+export const VillaDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const {
+    villas,
+    reviews,
+    isFavorite,
+    toggleFavorite,
+    setBookingDraft,
+    showToast,
+  } = useApp();
+
+  const villa = villas.find((v) => v.id === id) || villas[0];
+  const [activePhoto, setActivePhoto] = useState(villa.image);
+  const [checkIn, setCheckIn] = useState('2026-11-22');
+  const [checkOut, setCheckOut] = useState('2026-11-24');
+  const [guests, setGuests] = useState(2);
+
+  const villaReviews = reviews.filter((r) => r.itemId === villa.id);
+  const favorited = isFavorite('villa', villa.id);
+
+  const handleShare = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    }
+    showToast('Tautan villa berhasil disalin!');
+  };
+
+  const handleReserve = () => {
+    setBookingDraft({
+      itemType: 'villa',
+      itemId: villa.id,
+      checkIn,
+      checkOut: checkOut && checkOut > checkIn ? checkOut : checkIn,
+      guests,
+      notes: '',
+    });
+    navigate(`/reserve/villa/${villa.id}`);
+  };
+
+  const getFacilityIcon = (label: string) => {
+    const lower = label.toLowerCase();
+    if (lower.includes('wi-fi') || lower.includes('wifi')) return <Wifi className="w-4 h-4 text-[#EA5B3C]" />;
+    if (lower.includes('kamar')) return <BedDouble className="w-4 h-4 text-[#EA5B3C]" />;
+    if (lower.includes('ac') || lower.includes('perapian')) return <Wind className="w-4 h-4 text-[#EA5B3C]" />;
+    if (lower.includes('parkir')) return <Car className="w-4 h-4 text-[#EA5B3C]" />;
+    return <Check className="w-4 h-4 text-[#EA5B3C]" />;
+  };
+
+  return (
+    <div className="bg-[#FAF9F6] min-h-screen pb-24 md:pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Top breadcrumb & actions */}
+        <div className="flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E5E4DE] text-xs font-semibold text-[#161616] hover:border-[#161616] transition-colors"
+            >
+              <Share2 className="w-4 h-4" />
+              Bagikan
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleFavorite('villa', villa.id, villa.name)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                favorited
+                  ? 'bg-[#FDF0EC] border-[#EA5B3C] text-[#EA5B3C]'
+                  : 'bg-white border-[#E5E4DE] text-[#161616] hover:border-[#161616]'
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${favorited ? 'fill-[#EA5B3C]' : ''}`} />
+              {favorited ? 'Tersimpan' : 'Simpan'}
+            </button>
+          </div>
+        </div>
+
+        {/* Hero Image + Gallery */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 hero-stagger">
+          <div className="lg:col-span-9 rounded-3xl overflow-hidden bg-[#E5E4DE] aspect-[16/10] shadow-editorial">
+            <img
+              src={activePhoto}
+              alt={villa.name}
+              className="w-full h-full object-cover transition-all duration-500"
+            />
+          </div>
+          <div className="lg:col-span-3 grid grid-cols-3 lg:grid-cols-1 gap-3">
+            {villa.gallery.map((img, i) => (
+              <button
+                key={`${img}-${i}`}
+                type="button"
+                onClick={() => setActivePhoto(img)}
+                className={`rounded-2xl overflow-hidden border-2 aspect-[16/10] lg:aspect-auto lg:h-full transition-all ${
+                  activePhoto === img
+                    ? 'border-[#EA5B3C] shadow-sm'
+                    : 'border-transparent opacity-80 hover:opacity-100'
+                }`}
+              >
+                <img src={img} alt={`${villa.name} galeri ${i + 1}`} className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Main Content + Booking Sidebar */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 space-y-8">
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-8 space-y-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="px-3 py-1 rounded-full bg-[#F4F2EC] text-[11px] font-bold uppercase tracking-wider text-[#161616]">
+                  Villa Pilihan
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#161616]">
+                  <Star className="w-4 h-4 fill-[#F6D567] text-[#F6D567]" />
+                  {villa.rating.toFixed(1)}
+                  <span className="text-[#666662] font-normal">
+                    ({villa.reviewCount.toLocaleString('id-ID')} ulasan)
+                  </span>
+                </span>
+              </div>
+
+              <div>
+                <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616]">
+                  {villa.name}
+                </h1>
+                <p className="inline-flex items-center gap-1.5 text-sm text-[#666662] mt-2">
+                  <MapPin className="w-4 h-4 text-[#EA5B3C]" />
+                  {villa.location} &bull; Maks. {villa.maxGuests} Tamu &bull; {villa.bedrooms} Kamar Tidur
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-[#E5E4DE]">
+                <h2 className="font-display text-xl font-bold text-[#161616] mb-2">Deskripsi</h2>
+                <p className="text-sm sm:text-base text-[#666662] leading-relaxed">
+                  {villa.description}
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-[#E5E4DE]">
+                <h2 className="font-display text-xl font-bold text-[#161616] mb-3">Fasilitas</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {villa.facilities.map((fac) => (
+                    <div
+                      key={fac}
+                      className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#E5E4DE] text-xs sm:text-sm font-medium text-[#161616]"
+                    >
+                      {getFacilityIcon(fac)}
+                      <span>{fac}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Availability Calendar (Screen 22) */}
+            <div className="space-y-3" id="kalender">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+                    KALENDER KETERSEDIAAN
+                  </p>
+                  <h2 className="font-display text-2xl font-bold text-[#161616]">
+                    Pilih tanggal menginap
+                  </h2>
+                </div>
+                <CalendarDays className="w-5 h-5 text-[#666662]" />
+              </div>
+              <AvailabilityCalendar
+                bookedDates={villa.bookedDates}
+                checkIn={checkIn}
+                checkOut={checkOut}
+                onSelectRange={(ci, co) => {
+                  setCheckIn(ci);
+                  setCheckOut(co);
+                }}
+              />
+            </div>
+
+            {/* Ulasan Pengguna */}
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-8 space-y-5">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-[#161616]">
+                    Ulasan Pengguna
+                  </h2>
+                  <p className="text-xs text-[#666662] mt-0.5">
+                    ★ {villa.rating}/5 &bull; Berdasarkan pengalaman tamu terverifikasi
+                  </p>
+                </div>
+                <Link
+                  to={`/review/villa/${villa.id}`}
+                  className="px-4 py-2 rounded-xl border border-[#E5E4DE] hover:border-[#161616] text-xs font-semibold text-[#161616] transition-colors"
+                >
+                  Tulis Ulasan
+                </Link>
+              </div>
+
+              <div className="space-y-4">
+                {villaReviews.length === 0 ? (
+                  <p className="text-sm text-[#666662]">Belum ada ulasan tertulis. Jadilah tamu pertama yang mengulas!</p>
+                ) : (
+                  villaReviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E4DE] space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-full bg-[#161616] text-white text-xs font-bold flex items-center justify-center">
+                            {rev.userInitials}
+                          </span>
+                          <div>
+                            <p className="text-sm font-bold text-[#161616]">{rev.userName}</p>
+                            <p className="text-[11px] text-[#8C8C87]">{rev.date}</p>
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF8E2] text-xs font-bold text-[#161616]">
+                          <Star className="w-3.5 h-3.5 fill-[#F6D567] text-[#F6D567]" />
+                          {rev.rating}.0
+                        </span>
+                      </div>
+                      <p className="text-sm text-[#666662] leading-relaxed">{rev.comment}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Sticky Booking Card */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-24">
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-7 shadow-editorial space-y-5">
+              <div className="flex items-baseline justify-between pb-4 border-b border-[#E5E4DE]">
+                <div>
+                  <p className="text-xs text-[#666662]">Harga mulai dari</p>
+                  <p className="font-display text-3xl font-bold text-[#161616]">
+                    {formatIDR(villa.pricePerNight)}
+                    <span className="font-sans text-sm font-normal text-[#666662]"> / malam</span>
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF8E2] text-xs font-bold text-[#161616]">
+                  ★ {villa.rating}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C8C87]">
+                    CHECK-IN
+                  </span>
+                  <input
+                    type="date"
+                    value={checkIn}
+                    onChange={(e) => setCheckIn(e.target.value)}
+                    className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5 focus:outline-none"
+                  />
+                </label>
+                <label className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C8C87]">
+                    CHECK-OUT
+                  </span>
+                  <input
+                    type="date"
+                    value={checkOut}
+                    onChange={(e) => setCheckOut(e.target.value)}
+                    className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-medium text-[#161616]">
+                  <Users className="w-4 h-4 text-[#EA5B3C]" />
+                  <span>Jumlah Tamu</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
+                    className="w-7 h-7 rounded-lg border border-[#E5E4DE] bg-white font-bold text-[#161616] hover:border-[#161616]"
+                  >
+                    -
+                  </button>
+                  <span className="text-sm font-bold w-6 text-center">{guests}</span>
+                  <button
+                    type="button"
+                    onClick={() => setGuests((g) => Math.min(villa.maxGuests, g + 1))}
+                    className="w-7 h-7 rounded-lg border border-[#E5E4DE] bg-white font-bold text-[#161616] hover:border-[#161616]"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleReserve}
+                className="w-full py-4 rounded-xl bg-[#EA5B3C] hover:bg-[#D64A2B] active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition-all"
+              >
+                Pesan Sekarang
+              </button>
+
+              <p className="text-center text-xs text-[#8C8C87]">
+                Konfirmasi instan &bull; Dapat memakai kode promo di halaman Checkout
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+};

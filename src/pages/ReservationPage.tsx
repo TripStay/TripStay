@@ -1,0 +1,213 @@
+import React, { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Minus, Plus, MapPin } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { ItemType } from '../types';
+import { AvailabilityCalendar } from '../components/AvailabilityCalendar';
+import { calculateNights, formatIDR } from '../utils/format';
+
+export const ReservationPage: React.FC = () => {
+  const { type, id } = useParams<{ type: ItemType; id: string }>();
+  const navigate = useNavigate();
+  const { villas, wisataList, bookingDraft, setBookingDraft, showToast } = useApp();
+
+  const itemType: ItemType = type === 'wisata' ? 'wisata' : 'villa';
+  const villa = itemType === 'villa' ? villas.find((v) => v.id === id) || villas[0] : undefined;
+  const wisata =
+    itemType === 'wisata' ? wisataList.find((w) => w.id === id) || wisataList[0] : undefined;
+
+  const [checkIn, setCheckIn] = useState(
+    bookingDraft && bookingDraft.itemId === id ? bookingDraft.checkIn : '2026-11-22'
+  );
+  const [checkOut, setCheckOut] = useState(
+    bookingDraft && bookingDraft.itemId === id
+      ? bookingDraft.checkOut
+      : itemType === 'villa'
+      ? '2026-11-23'
+      : '2026-11-22'
+  );
+  const [guests, setGuests] = useState(
+    bookingDraft && bookingDraft.itemId === id ? bookingDraft.guests : 2
+  );
+  const [notes, setNotes] = useState(bookingDraft?.notes || '');
+
+  const itemName = villa ? villa.name : wisata!.name;
+  const itemLocation = villa ? villa.location : wisata!.location;
+  const itemImage = villa ? villa.image : wisata!.image;
+  const unitPrice = villa ? villa.pricePerNight : wisata!.ticketPrice;
+  const nights = itemType === 'villa' ? calculateNights(checkIn, checkOut) : 1;
+  const subtotal = itemType === 'villa' ? unitPrice * nights : unitPrice * guests;
+
+  const handleContinue = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkIn) {
+      showToast('Pilih tanggal terlebih dahulu.', 'error');
+      return;
+    }
+    const finalOut =
+      itemType === 'villa' ? (checkOut && checkOut > checkIn ? checkOut : checkIn) : checkIn;
+    setBookingDraft({
+      itemType,
+      itemId: villa ? villa.id : wisata!.id,
+      checkIn,
+      checkOut: finalOut,
+      guests,
+      notes,
+    });
+    navigate('/checkout');
+  };
+
+  return (
+    <div className="bg-[#FAF9F6] min-h-screen pb-24 md:pb-16 py-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali
+          </button>
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+            LANGKAH 1 DARI 2
+          </span>
+        </div>
+
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616]">
+          Form Reservasi
+        </h1>
+
+        <form onSubmit={handleContinue} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 space-y-6">
+            {/* Selected Item Summary Card matching Screen 07 */}
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-4 sm:p-5 flex gap-4 items-center">
+              <img
+                src={itemImage}
+                alt={itemName}
+                className="w-24 h-24 rounded-xl object-cover shrink-0"
+              />
+              <div className="space-y-1 flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display text-lg font-bold text-[#161616] truncate">
+                    {itemName}
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FDF0EC] text-[#EA5B3C] text-[11px] font-bold">
+                    Dipilih
+                  </span>
+                </div>
+                <p className="text-xs text-[#666662] inline-flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#EA5B3C]" />
+                  {itemLocation}
+                </p>
+                <p className="text-sm font-bold text-[#161616]">
+                  {formatIDR(unitPrice)}
+                  <span className="text-xs font-normal text-[#666662]">
+                    {itemType === 'villa' ? '/malam' : '/orang'}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {/* Interactive Date Picker / Availability Calendar */}
+            <div className="space-y-2">
+              <h3 className="font-display text-xl font-bold text-[#161616]">
+                {itemType === 'villa' ? 'Tanggal Menginap' : 'Tanggal Kunjungan'}
+              </h3>
+              <AvailabilityCalendar
+                bookedDates={villa ? villa.bookedDates : []}
+                checkIn={checkIn}
+                checkOut={checkOut}
+                singleDayMode={itemType === 'wisata'}
+                onSelectRange={(ci, co) => {
+                  setCheckIn(ci);
+                  setCheckOut(co);
+                }}
+              />
+            </div>
+
+            {/* Guests & Notes */}
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-5 sm:p-6 space-y-5">
+              <div>
+                <label className="block text-sm font-bold text-[#161616] mb-2">
+                  Jumlah Tamu
+                </label>
+                <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
+                  <button
+                    type="button"
+                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
+                    className="w-9 h-9 rounded-lg bg-white border border-[#E5E4DE] flex items-center justify-center hover:border-[#161616]"
+                    aria-label="Kurangi tamu"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm font-bold text-[#161616]">{guests} Orang</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGuests((g) => Math.min(villa ? villa.maxGuests : 20, g + 1))
+                    }
+                    className="w-9 h-9 rounded-lg bg-white border border-[#E5E4DE] flex items-center justify-center hover:border-[#161616]"
+                    aria-label="Tambah tamu"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-[#161616] mb-2">
+                  Catatan <span className="text-xs font-normal text-[#8C8C87]">(opsional)</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Permintaan khusus, jam perkiraan tiba, atau kebutuhan tambahan..."
+                  className="w-full px-4 py-3 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] text-sm text-[#161616] placeholder:text-[#8C8C87] focus:outline-none focus:border-[#161616] focus:bg-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Summary Sidebar */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-24">
+            <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-editorial space-y-5">
+              <h3 className="font-display text-xl font-bold text-[#161616]">
+                Ringkasan Reservasi
+              </h3>
+              <div className="space-y-2.5 text-sm">
+                <div className="flex justify-between text-[#666662]">
+                  <span>
+                    {itemType === 'villa'
+                      ? `${formatIDR(unitPrice)} × ${nights} malam`
+                      : `${formatIDR(unitPrice)} × ${guests} orang`}
+                  </span>
+                  <span className="font-semibold text-[#161616]">{formatIDR(subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-[#666662]">
+                  <span>Jumlah Tamu</span>
+                  <span className="font-semibold text-[#161616]">{guests} Orang</span>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-[#E5E4DE] flex items-center justify-between">
+                <span className="text-sm font-bold text-[#161616]">Estimasi Subtotal</span>
+                <span className="font-display text-2xl font-bold text-[#EA5B3C]">
+                  {formatIDR(subtotal)}
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-4 rounded-xl bg-[#161616] hover:bg-[#2c2c2c] active:scale-[0.99] text-white font-semibold text-sm transition-all"
+              >
+                Lanjut ke Pembayaran
+              </button>
+            </div>
+          </aside>
+        </form>
+      </div>
+    </div>
+  );
+};

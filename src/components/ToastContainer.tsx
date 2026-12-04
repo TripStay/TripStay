@@ -1,0 +1,48 @@
+import React from 'react';
+import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+
+export const ToastContainer: React.FC = () => {
+  const { toasts, dismissToast } = useApp();
+
+  if (toasts.length === 0) return null;
+
+  return (
+    <div
+      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] sm:w-auto pointer-events-none"
+      aria-live="polite"
+    >
+      {toasts.map((toast) => {
+        const Icon =
+          toast.type === 'error'
+            ? AlertCircle
+            : toast.type === 'info'
+            ? Info
+            : CheckCircle2;
+        const accent =
+          toast.type === 'error'
+            ? 'border-l-4 border-l-red-500'
+            : toast.type === 'info'
+            ? 'border-l-4 border-l-[#9ACBF4]'
+            : 'border-l-4 border-l-[#EA5B3C]';
+
+        return (
+          <div
+            key={toast.id}
+            className={`pointer-events-auto flex items-start gap-3 bg-[#161616] text-white px-4 py-3 rounded-xl shadow-editorial-hover ${accent} animate-fade-slide-up`}
+          >
+            <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[#F6D567]" />
+            <p className="text-sm leading-snug flex-1">{toast.message}</p>
+            <button
+              onClick={() => dismissToast(toast.id)}
+              className="text-white/60 hover:text-white transition-colors"
+              aria-label="Tutup notifikasi"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
