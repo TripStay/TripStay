@@ -24,3 +24,11 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Build output
+dist/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Dependencies
