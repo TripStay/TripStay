@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Hotel;
 use App\Models\Partner;
 use App\Models\Room;
@@ -11,6 +12,23 @@ use Illuminate\Http\Request;
 
 class AdminController extends Controller
 {
+    // 0. Ringkasan Dashboard Admin (nyambung ke AdminDashboardPage & Booking)
+    public function dashboard()
+    {
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'total_users'      => User::count(),
+                'total_partners'   => Partner::count(),
+                'pending_partners' => Partner::where('verify_status', 'pending')->count(),
+                'total_hotels'     => Hotel::count(),
+                'pending_hotels'   => Hotel::where('status', 'pending')->count(),
+                'total_rooms'      => Room::count(),
+                'total_bookings'   => Booking::count(),
+            ],
+        ]);
+    }
+
     // 1. Kelola User & Customer (lihat daftar & blokir/aktifkan)
     public function users()
     {

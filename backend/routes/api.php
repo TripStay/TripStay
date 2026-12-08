@@ -17,6 +17,8 @@ Route::prefix('v1')->group(function () {
 
     // Bagian Admin
     Route::middleware(['auth:sanctum', 'role:Admin,Super_Admin'])->prefix('admin')->group(function () {
+        Route::get('/dashboard', [AdminController::class, 'dashboard']);
+
         // User & Customer
         Route::get('/users', [AdminController::class, 'users']);
         Route::patch('/users/{id}/status', [AdminController::class, 'toggleUserStatus']);

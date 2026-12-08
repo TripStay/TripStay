@@ -49,6 +49,26 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('hotel_photos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('hotel_id')->constrained('hotels')->cascadeOnDelete();
+            $table->string('photo_url', 255);
+            $table->timestamps();
+        });
+
+        Schema::create('facilities', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 100);
+            $table->string('type', 50);
+            $table->timestamps();
+        });
+
+        Schema::create('hotel_facilities', function (Blueprint $table) {
+            $table->foreignId('hotel_id')->constrained('hotels')->cascadeOnDelete();
+            $table->foreignId('facility_id')->constrained('facilities')->cascadeOnDelete();
+            $table->primary(['hotel_id', 'facility_id']);
+        });
+
         Schema::create('rooms', function (Blueprint $table) {
             $table->id();
             $table->foreignId('hotel_id')->constrained('hotels')->cascadeOnDelete();
@@ -63,6 +83,9 @@ return new class extends Migration
     public function down()
     {
         Schema::dropIfExists('rooms');
+        Schema::dropIfExists('hotel_facilities');
+        Schema::dropIfExists('facilities');
+        Schema::dropIfExists('hotel_photos');
         Schema::dropIfExists('hotels');
         Schema::dropIfExists('partners');
         Schema::dropIfExists('customers');
