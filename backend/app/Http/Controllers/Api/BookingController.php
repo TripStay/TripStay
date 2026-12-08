@@ -6,15 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 class BookingController extends Controller
 {
-    // 1. Melihat semua daftar booking (GET /api/v1/bookings)
+    // 1. Tampilkan semua booking (GET /api/v1/bookings)
     public function index()
     {
-        $bookings = Booking::latest()->get();
+        $bookings = Booking::orderBy('id', 'desc')->get();
         return response()->json([
             'success' => true,
             'message' => 'Daftar seluruh transaksi booking',
@@ -22,12 +22,12 @@ class BookingController extends Controller
         ], 200);
     }
 
-    // 2. Membuat booking baru + Cek Tanggal Bentrok (POST /api/v1/bookings)
+    // 2. Buat booking baru + Ambil Harga Asli dari tabel rooms (POST /api/v1/bookings)
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'customer_id' => 'required|integer',
-            'room_id'     => 'required|integer',
+            'customer_id' => 'required|integer|exists:customers,id',
+            'room_id'     => 'required|integer|exists:rooms,id',
             'check_in'    => 'required|date|after_or_equal:today',
             'check_out'   => 'required|date|after:check_in',
         ]);
@@ -40,7 +40,7 @@ class BookingController extends Controller
             ], 422);
         }
 
-        // Cek apakah kamar sudah dibooking pada tanggal yang beririsan
+        // Cek Anti-Collision (bentrok tanggal)
         $isBooked = Booking::where('room_id', $request->room_id)
             ->whereIn('status', ['paid', 'confirmed', 'checked_in'])
             ->where(function ($query) use ($request) {
@@ -56,23 +56,22 @@ class BookingController extends Controller
             ], 409);
         }
 
+        // Ambil harga asli kamar dari tabel `rooms` buatan DBA
+        $room = DB::table('rooms')->where('id', $request->room_id)->first();
         $checkIn = Carbon::parse($request->check_in);
         $checkOut = Carbon::parse($request->check_out);
         $totalNights = $checkIn->diffInDays($checkOut);
 
-        $pricePerNight = $request->price_per_night ?? 500000;
-        $totalPrice = $totalNights * $pricePerNight;
-        $bookingCode = 'TS-' . date('Ymd') . '-' . strtoupper(Str::random(4));
+        $totalPrice = $totalNights * $room->base_price;
 
         $booking = Booking::create([
-            'customer_id'  => $request->customer_id,
-            'room_id'      => $request->room_id,
-            'voucher_id'   => $request->voucher_id ?? null,
-            'booking_code' => $bookingCode,
-            'check_in'     => $request->check_in,
-            'check_out'    => $request->check_out,
-            'total_price'  => $totalPrice,
-            'status'       => 'pending',
+            'customer_id' => $request->customer_id,
+            'room_id'     => $request->room_id,
+            'voucher_id'  => $request->voucher_id ?? null,
+            'check_in'    => $request->check_in,
+            'check_out'   => $request->check_out,
+            'total_price' => $totalPrice,
+            'status'      => 'pending',
         ]);
 
         return response()->json([
@@ -82,15 +81,15 @@ class BookingController extends Controller
         ], 201);
     }
 
-    // 3. Detail E-Voucher berdasarkan Kode Booking (GET /api/v1/bookings/{code})
-    public function show($code)
+    // 3. Detail Booking berdasarkan ID (GET /api/v1/bookings/{id})
+    public function show($id)
     {
-        $booking = Booking::where('booking_code', $code)->first();
+        $booking = Booking::find($id);
 
         if (!$booking) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kode booking tidak ditemukan.'
+                'message' => 'Data booking tidak ditemukan.'
             ], 404);
         }
 
