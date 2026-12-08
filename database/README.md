@@ -1,44 +1,55 @@
-# Sistem Booking & Manajemen Hotel
+# Database TripStay (`db_tripstay`)
 
-Repository ini berisi skema database, data awal (seed), dan konfigurasi koneksi database MySQL/MariaDB untuk project **Sistem Booking & Manajemen Hotel**.
+Skema MySQL / MariaDB terpadu untuk platform **TripStay** (Reservasi Villa dan Destinasi Wisata) pada mata kuliah Perancangan dan Pemrograman Web (PPW) dan Basis Data.
 
-## Struktur Folder
+Skema ini mempertahankan seluruh **17 tabel ERD** awal tim (`roles`, `facilities`, `users`, `customers`, `partners`, `vouchers`, `hotels`, `hotel_photos`, `rooms`, `hotel_facilities`, `room_inventory`, `bookings`, `payments`, `cancellations`, `complaints`, `reviews`, `commissions`) serta menambahkan:
+- Tabel ke-18 **`wisata_destinations`** untuk kebutuhan pemesanan destinasi wisata di frontend & API.
+- Tabel **`personal_access_tokens`** untuk autentikasi API Laravel Sanctum.
+- Penyesuaian tipe kunci `BIGINT UNSIGNED`, `timestamps`, kolom `booking_code` (`TS-VL-...` / `TS-TR-...`), status `'paid'`, dan rincian biaya pada `bookings`.
+
+## Struktur File
 
 ```text
-booking-hotel/
-├── config/
-│   └── database.php      # Koneksi database menggunakan PHP PDO
-├── database/
-│   ├── schema.sql        # Skema database db_booking_hotel (17 tabel)
-│   └── seed.sql          # Data dummy awal untuk testing/demo
-├── .gitignore
-└── README.md
+database/
+|-- config/
+|   `-- database.php      # Wrapper PDO opsional berbasis environment variable
+|-- schema.sql              # DDL lengkap 19 tabel db_tripstay
+|-- seed.sql                # Data awal Villa, Wisata, Voucher, Role & Akun Demo
+`-- README.md
 ```
 
-## Cara Setup di Lokal (XAMPP)
+## Cara Import ke MySQL Lokal (Laragon / XAMPP)
 
-1. Pastikan folder project berada di direktori `htdocs` XAMPP (contoh: `C:\xampp\htdocs\booking-hotel`).
-2. Buka **XAMPP Control Panel**, lalu jalankan **Apache** dan **MySQL**.
-3. Buka **phpMyAdmin** di browser (`http://localhost/phpmyadmin`).
-4. Import file `database/schema.sql` untuk membuat database `db_booking_hotel` beserta 17 tabel relasionalnya.
-5. Import file `database/seed.sql` ke database `db_booking_hotel` untuk mengisi data dummy awal.
-6. Sesuaikan pengaturan koneksi di `config/database.php` jika username/password MySQL lokal berbeda:
-   - `host`: `localhost`
-   - `db_name`: `db_booking_hotel`
-   - `username`: `root`
-   - `password`: `""` (kosong, default XAMPP)
+1. Jalankan service **MySQL** dari Laragon atau XAMPP Control Panel.
+2. Buka phpMyAdmin (`http://localhost/phpmyadmin`) atau terminal MySQL, lalu import berurutan:
+   - `database/schema.sql`
+   - `database/seed.sql`
+   Atau via CLI:
+   ```bash
+   mysql -u root < database/schema.sql
+   mysql -u root < database/seed.sql
+   ```
+3. Pastikan `backend/.env` Laravel mengarah ke database yang sama:
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=db_tripstay
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 
-## Akun Dummy (dari `database/seed.sql`)
+## Akun Demo (`seed.sql`)
 
-Seluruh akun dummy di bawah menggunakan password default: `password123`
+Seluruh akun demo memakai password: `password123`
 
 | Role | Email |
 | :--- | :--- |
-| `Super_Admin` | `superadmin@hoteldemo.test` |
-| `Admin` | `admin.verif@hoteldemo.test` |
-| `Customer_Support` | `cs.bantuan@hoteldemo.test` |
-| `Partner` | `partner.nusantara@hoteldemo.test` |
-| `Partner` | `partner.samudra@hoteldemo.test` |
-| `Customer` | `budi.santoso@example.test` |
-| `Customer` | `siti.rahma@example.test` |
-| `Customer` | `andi.wijaya@example.test` |
+| `Super_Admin` | `superadmin@tripstay.test` |
+| `Admin` | `admin@tripstay.test` |
+| `Customer_Support` | `cs@tripstay.test` |
+| `Partner` | `partner.nusantara@tripstay.test` |
+| `Partner` | `partner.bali@tripstay.test` |
+| `Customer` | `naufal@tripstay.test` |
+| `Customer` | `siti@tripstay.test` |
+| `Customer` | `andi@tripstay.test` |
