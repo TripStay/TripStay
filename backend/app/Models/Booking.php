@@ -9,13 +9,13 @@ class Booking extends Model
 {
     use HasFactory;
 
-    protected $table = 'bookings'; 
+    protected $table = 'bookings';
+    public $timestamps = false; 
 
     protected $fillable = [
         'customer_id',
         'room_id',
         'voucher_id',
-        'booking_code',
         'check_in',
         'check_out',
         'total_price',
