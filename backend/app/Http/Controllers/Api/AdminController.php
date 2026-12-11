@@ -9,6 +9,7 @@ use App\Models\Partner;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -97,12 +98,18 @@ class AdminController extends Controller
     public function storeHotel(Request $request)
     {
         $data = $request->validate([
-            'partner_id'  => 'required|exists:partners,id',
-            'name'        => 'required|string|max:150',
-            'description' => 'nullable|string',
-            'address'     => 'required|string',
-            'city'        => 'required|string|max:100',
+            'partner_id'    => 'required|exists:partners,id',
+            'name'          => 'required|string|max:150',
+            'property_type' => 'sometimes|in:villa,hotel',
+            'description'   => 'nullable|string',
+            'address'       => 'required|string',
+            'city'          => 'required|string|max:100',
+            'region'        => 'nullable|string|max:100',
+            'bedrooms'      => 'sometimes|integer|min:1',
+            'max_guests'    => 'sometimes|integer|min:1',
+            'featured'      => 'sometimes|boolean',
         ]);
+        $data['slug'] = Str::slug($data['name']) . '-' . Str::lower(Str::random(4));
         $data['status'] = 'active';
         $data['verified_by_admin_id'] = $request->user()->id;
 
@@ -115,11 +122,16 @@ class AdminController extends Controller
     {
         $hotel = Hotel::findOrFail($id);
         $data = $request->validate([
-            'name'        => 'sometimes|required|string|max:150',
-            'description' => 'nullable|string',
-            'address'     => 'sometimes|required|string',
-            'city'        => 'sometimes|required|string|max:100',
-            'status'      => 'sometimes|in:pending,active,inactive,rejected',
+            'name'          => 'sometimes|required|string|max:150',
+            'property_type' => 'sometimes|in:villa,hotel',
+            'description'   => 'nullable|string',
+            'address'       => 'sometimes|required|string',
+            'city'          => 'sometimes|required|string|max:100',
+            'region'        => 'nullable|string|max:100',
+            'bedrooms'      => 'sometimes|integer|min:1',
+            'max_guests'    => 'sometimes|integer|min:1',
+            'featured'      => 'sometimes|boolean',
+            'status'        => 'sometimes|in:pending,active,inactive,rejected',
         ]);
         $hotel->update($data);
 

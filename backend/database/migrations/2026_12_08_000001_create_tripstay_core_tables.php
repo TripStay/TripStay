@@ -40,10 +40,16 @@ return new class extends Migration
         Schema::create('hotels', function (Blueprint $table) {
             $table->id();
             $table->foreignId('partner_id')->constrained('partners')->cascadeOnDelete();
+            $table->string('slug', 160)->unique();
+            $table->enum('property_type', ['villa', 'hotel'])->default('villa');
             $table->string('name', 150);
             $table->text('description')->nullable();
             $table->text('address');
             $table->string('city', 100);
+            $table->string('region', 100)->nullable();
+            $table->unsignedTinyInteger('bedrooms')->default(2);
+            $table->unsignedTinyInteger('max_guests')->default(4);
+            $table->boolean('featured')->default(false);
             $table->enum('status', ['pending', 'active', 'inactive', 'rejected'])->default('pending');
             $table->foreignId('verified_by_admin_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();

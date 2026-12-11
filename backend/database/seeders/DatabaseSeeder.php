@@ -77,20 +77,20 @@ class DatabaseSeeder extends Seeder
         );
 
         $hotel1 = Hotel::firstOrCreate(
-            ['name' => 'Grand Menteng Plaza Hotel', 'partner_id' => $partner1->id],
-            ['description' => 'Hotel bisnis modern di pusat kota Jakarta.', 'address' => 'Jl. Raya Menteng Dummy No. 45', 'city' => 'Jakarta', 'status' => 'active', 'verified_by_admin_id' => $admin->id]
+            ['slug' => 'grand-menteng-plaza-hotel'],
+            ['partner_id' => $partner1->id, 'property_type' => 'hotel', 'name' => 'Grand Menteng Plaza Hotel', 'description' => 'Hotel bisnis modern di pusat kota Jakarta.', 'address' => 'Jl. Raya Menteng Dummy No. 45', 'city' => 'Jakarta', 'region' => 'DKI Jakarta', 'bedrooms' => 2, 'max_guests' => 4, 'featured' => true, 'status' => 'active', 'verified_by_admin_id' => $admin->id]
         );
         $hotel2 = Hotel::firstOrCreate(
-            ['name' => 'Bandung Highland Boutique', 'partner_id' => $partner1->id],
-            ['description' => 'Penginapan sejuk bernuansa alam di dataran tinggi Dago.', 'address' => 'Jl. Dago Pakar Demo No. 12', 'city' => 'Bandung', 'status' => 'active', 'verified_by_admin_id' => $admin->id]
+            ['slug' => 'bandung-highland-boutique'],
+            ['partner_id' => $partner1->id, 'property_type' => 'villa', 'name' => 'Bandung Highland Boutique', 'description' => 'Penginapan sejuk bernuansa alam di dataran tinggi Dago.', 'address' => 'Jl. Dago Pakar Demo No. 12', 'city' => 'Bandung', 'region' => 'Jawa Barat', 'bedrooms' => 2, 'max_guests' => 4, 'featured' => true, 'status' => 'active', 'verified_by_admin_id' => $admin->id]
         );
         $hotel3 = Hotel::firstOrCreate(
-            ['name' => 'Kuta Sunset Beach Resort', 'partner_id' => $partner2->id],
-            ['description' => 'Resor tepi pantai dengan kolam renang infinity.', 'address' => 'Jl. Pantai Kuta Fiktif No. 88', 'city' => 'Bali', 'status' => 'active', 'verified_by_admin_id' => $admin->id]
+            ['slug' => 'kuta-sunset-beach-resort'],
+            ['partner_id' => $partner2->id, 'property_type' => 'villa', 'name' => 'Kuta Sunset Beach Resort', 'description' => 'Resor tepi pantai dengan kolam renang infinity.', 'address' => 'Jl. Pantai Kuta Fiktif No. 88', 'city' => 'Bali', 'region' => 'Bali', 'bedrooms' => 3, 'max_guests' => 6, 'featured' => true, 'status' => 'active', 'verified_by_admin_id' => $admin->id]
         );
         $hotel4 = Hotel::firstOrCreate(
-            ['name' => 'Villa Sunset View', 'partner_id' => $partner1->id],
-            ['description' => 'Villa keluarga di Puncak (menunggu verifikasi admin).', 'address' => 'Puncak, Bogor', 'city' => 'Bogor', 'status' => 'pending']
+            ['slug' => 'villa-sunset-view'],
+            ['partner_id' => $partner1->id, 'property_type' => 'villa', 'name' => 'Villa Sunset View', 'description' => 'Villa keluarga di Puncak (menunggu verifikasi admin).', 'address' => 'Puncak, Bogor', 'city' => 'Bogor', 'region' => 'Jawa Barat', 'bedrooms' => 3, 'max_guests' => 6, 'featured' => false, 'status' => 'pending']
         );
 
         // Fasilitas & foto contoh sesuai seed.sql & mockData.ts
