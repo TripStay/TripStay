@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\CustomerController;
-use App\Http\Controllers\Api\HotelController;
+use App\Http\Controllers\Api\VillaController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\RoomController;
@@ -21,8 +21,8 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login']);
 
     // Public Catalog
-    Route::get('/hotels', [HotelController::class, 'index']);
-    Route::get('/hotels/{id}', [HotelController::class, 'show']);
+    Route::get('/villas', [VillaController::class, 'index']);
+    Route::get('/villas/{id}', [VillaController::class, 'show']);
 
     Route::get('/rooms', [RoomController::class, 'index']);
     Route::get('/rooms/{id}', [RoomController::class, 'show']);
@@ -57,9 +57,9 @@ Route::prefix('v1')->group(function () {
 
         // Admin-only Management Routes
         Route::middleware('admin')->group(function () {
-            Route::post('/hotels', [HotelController::class, 'store']);
-            Route::put('/hotels/{id}', [HotelController::class, 'update']);
-            Route::delete('/hotels/{id}', [HotelController::class, 'destroy']);
+            Route::post('/villas', [VillaController::class, 'store']);
+            Route::put('/villas/{id}', [VillaController::class, 'update']);
+            Route::delete('/villas/{id}', [VillaController::class, 'destroy']);
 
             Route::post('/rooms', [RoomController::class, 'store']);
             Route::put('/rooms/{id}', [RoomController::class, 'update']);

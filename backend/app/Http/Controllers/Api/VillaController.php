@@ -7,7 +7,7 @@ use App\Models\Hotel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-class HotelController extends Controller
+class VillaController extends Controller
 {
     public function index(Request $request)
     {
@@ -17,7 +17,7 @@ class HotelController extends Controller
             $query->where('city', 'like', '%' . $request->city . '%');
         }
 
-        // cari berdasarkan nama hotel, kota, atau alamat
+        // cari berdasarkan nama villa, kota, atau alamat
         if ($request->filled('search')) {
             $keyword = $request->search;
             $query->where(function ($q) use ($keyword) {
@@ -31,29 +31,29 @@ class HotelController extends Controller
             $query->where('rating', '>=', (float) $request->min_rating);
         }
 
-        $hotels = $query->orderBy('rating', 'desc')->get();
+        $villas = $query->orderBy('rating', 'desc')->get();
 
         return response()->json([
             'success' => true,
-            'message' => 'Data hotel berhasil diambil',
-            'data' => $hotels,
+            'message' => 'Data villa berhasil diambil',
+            'data' => $villas,
         ]);
     }
 
     public function show($id)
     {
-        $hotel = Hotel::with(['rooms', 'reviews.customer'])->find($id);
+        $villa = Hotel::with(['rooms', 'reviews.customer'])->find($id);
 
-        if (!$hotel) {
+        if (!$villa) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hotel tidak ditemukan',
+                'message' => 'Villa tidak ditemukan',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data' => $hotel,
+            'data' => $villa,
         ]);
     }
 
@@ -72,28 +72,28 @@ class HotelController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Data hotel tidak valid',
+                'message' => 'Data villa tidak valid',
                 'errors' => $validator->errors(),
             ], 422);
         }
 
-        $hotel = Hotel::create($validator->validated());
+        $villa = Hotel::create($validator->validated());
 
         return response()->json([
             'success' => true,
-            'message' => 'Hotel berhasil ditambahkan',
-            'data' => $hotel,
+            'message' => 'Villa berhasil ditambahkan',
+            'data' => $villa,
         ], 201);
     }
 
     public function update(Request $request, $id)
     {
-        $hotel = Hotel::find($id);
+        $villa = Hotel::find($id);
 
-        if (!$hotel) {
+        if (!$villa) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hotel tidak ditemukan',
+                'message' => 'Villa tidak ditemukan',
             ], 404);
         }
 
@@ -110,36 +110,36 @@ class HotelController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Input update hotel tidak valid',
+                'message' => 'Input update villa tidak valid',
                 'errors' => $validator->errors(),
             ], 422);
         }
 
-        $hotel->update($validator->validated());
+        $villa->update($validator->validated());
 
         return response()->json([
             'success' => true,
-            'message' => 'Data hotel berhasil diupdate',
-            'data' => $hotel,
+            'message' => 'Data villa berhasil diupdate',
+            'data' => $villa,
         ]);
     }
 
     public function destroy($id)
     {
-        $hotel = Hotel::find($id);
+        $villa = Hotel::find($id);
 
-        if (!$hotel) {
+        if (!$villa) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hotel tidak ditemukan',
+                'message' => 'Villa tidak ditemukan',
             ], 404);
         }
 
-        $hotel->delete();
+        $villa->delete();
 
         return response()->json([
             'success' => true,
-            'message' => 'Hotel berhasil dihapus',
+            'message' => 'Villa berhasil dihapus',
         ]);
     }
 }
