@@ -10,27 +10,23 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class BookingController extends Controller
 {
-<<<<<<< Updated upstream
-    // 1. Tampilkan semua booking (GET /api/v1/bookings)
-    public function index()
-    {
-        $bookings = Booking::orderBy('id', 'desc')->get();
-=======
     public function index(Request $request)
     {
         $user = $request->user();
         $query = Booking::with(['customer', 'room.hotel', 'voucher', 'payment']);
 
+        // kalau bukan admin, cuma bisa lihat booking miliknya sendiri
         if (!$user->isAdmin()) {
             if (!$user->customer) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Daftar transaksi booking.',
-                    'data'    => [],
-                ], 200);
+                    'message' => 'Belum ada data booking',
+                    'data' => [],
+                ]);
             }
             $query->where('customer_id', $user->customer->id);
         } else {
@@ -48,111 +44,76 @@ class BookingController extends Controller
 
         $bookings = $query->orderBy('id', 'desc')->get();
 
->>>>>>> Stashed changes
         return response()->json([
             'success' => true,
-            'message' => 'Daftar transaksi booking berhasil diambil.',
-            'data'    => $bookings,
-        ], 200);
+            'message' => 'Data booking berhasil diambil',
+            'data' => $bookings,
+        ]);
     }
 
-<<<<<<< Updated upstream
-    // 2. Buat booking baru + Ambil Harga Asli dari tabel rooms (POST /api/v1/bookings)
-=======
->>>>>>> Stashed changes
     public function store(Request $request)
     {
         $user = $request->user();
 
         $validator = Validator::make($request->all(), [
-<<<<<<< Updated upstream
-            'customer_id' => 'required|integer|exists:customers,id',
-            'room_id'     => 'required|integer|exists:rooms,id',
-            'check_in'    => 'required|date|after_or_equal:today',
-            'check_out'   => 'required|date|after:check_in',
-=======
-            'customer_id'  => 'nullable|integer|exists:customers,id',
-            'room_id'      => 'required|integer|exists:rooms,id',
-            'voucher_id'   => 'nullable|integer|exists:vouchers,id',
+            'customer_id' => 'nullable|integer|exists:customers,id',
+            'room_id' => 'required|integer|exists:rooms,id',
+            'voucher_id' => 'nullable|integer|exists:vouchers,id',
             'voucher_code' => 'nullable|string|max:50',
-            'check_in'     => 'required|date|after_or_equal:today',
-            'check_out'    => 'required|date|after:check_in',
->>>>>>> Stashed changes
+            'check_in' => 'required|date|after_or_equal:today',
+            'check_out' => 'required|date|after:check_in',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi data gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Input booking tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
-<<<<<<< Updated upstream
-        // Cek Anti-Collision (bentrok tanggal)
-        $isBooked = Booking::where('room_id', $request->room_id)
-            ->whereIn('status', ['paid', 'confirmed', 'checked_in'])
-            ->where(function ($query) use ($request) {
-                $query->where('check_in', '<', $request->check_out)
-                      ->where('check_out', '>', $request->check_in);
-            })
-            ->exists();
-=======
+        // tentukan customer_id (admin bisa pilih, user biasa pakai akun sendiri)
         if ($user->isAdmin()) {
             $customerId = $request->customer_id ?? optional($user->customer)->id;
             if (!$customerId) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'customer_id wajib diisi untuk admin.',
+                    'message' => 'customer_id wajib diisi',
                 ], 422);
             }
         } else {
             if (!$user->customer) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Profil customer belum tersedia untuk akun ini.',
+                    'message' => 'Data profil customer belum lengkap',
                 ], 422);
             }
             $customerId = $user->customer->id;
         }
->>>>>>> Stashed changes
 
         $room = Room::find($request->room_id);
 
         if ($room->status !== 'available') {
             return response()->json([
                 'success' => false,
-                'message' => 'Maaf, kamar sedang tidak tersedia.',
+                'message' => 'Kamar sedang tidak tersedia',
             ], 409);
         }
 
+        // cek tanggal bentrok
         if (!$room->isAvailableForDates($request->check_in, $request->check_out)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Maaf, kamar sudah dibooking pada tanggal tersebut.',
+                'message' => 'Kamar sudah dibooking di tanggal tersebut',
             ], 409);
         }
 
-        // Ambil harga asli kamar dari tabel `rooms` buatan DBA
-        $room = DB::table('rooms')->where('id', $request->room_id)->first();
         $checkIn = Carbon::parse($request->check_in);
         $checkOut = Carbon::parse($request->check_out);
         $totalNights = $checkIn->diffInDays($checkOut);
         $subtotal = $totalNights * (float) $room->base_price;
 
-<<<<<<< Updated upstream
-        $totalPrice = $totalNights * $room->base_price;
-
-        $booking = Booking::create([
-            'customer_id' => $request->customer_id,
-            'room_id'     => $request->room_id,
-            'voucher_id'  => $request->voucher_id ?? null,
-            'check_in'    => $request->check_in,
-            'check_out'   => $request->check_out,
-            'total_price' => $totalPrice,
-            'status'      => 'pending',
-        ]);
-=======
+        // cek voucher kalau user pakai kode promo
         $voucher = null;
         if ($request->filled('voucher_id')) {
             $voucher = Voucher::find($request->voucher_id);
@@ -161,7 +122,7 @@ class BookingController extends Controller
             if (!$voucher) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Kode voucher tidak ditemukan.',
+                    'message' => 'Kode voucher tidak ditemukan',
                 ], 404);
             }
         }
@@ -177,25 +138,21 @@ class BookingController extends Controller
             }
             $discountAmount = $voucher->calculateDiscount($subtotal);
         }
->>>>>>> Stashed changes
 
         $totalPrice = max(0, $subtotal - $discountAmount);
 
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
-
-            $bookingCode = $this->generateBookingCode();
-
             $booking = Booking::create([
-                'customer_id'     => $customerId,
-                'room_id'         => $room->id,
-                'voucher_id'      => $voucher ? $voucher->id : null,
-                'booking_code'    => $bookingCode,
-                'check_in'        => $request->check_in,
-                'check_out'       => $request->check_out,
+                'customer_id' => $customerId,
+                'room_id' => $room->id,
+                'voucher_id' => $voucher ? $voucher->id : null,
+                'booking_code' => $this->generateBookingCode(),
+                'check_in' => $request->check_in,
+                'check_out' => $request->check_out,
                 'discount_amount' => $discountAmount,
-                'total_price'     => $totalPrice,
-                'status'          => 'pending',
+                'total_price' => $totalPrice,
+                'status' => 'pending',
             ]);
 
             if ($voucher) {
@@ -206,39 +163,27 @@ class BookingController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Reservasi berhasil dibuat. Silakan selesaikan pembayaran.',
-                'data'    => $booking->load(['customer', 'room.hotel', 'voucher']),
+                'message' => 'Booking berhasil dibuat, silakan lanjut pembayaran',
+                'data' => $booking->load(['customer', 'room.hotel', 'voucher']),
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membuat reservasi.',
-                'error'   => $e->getMessage(),
+                'message' => 'Gagal membuat booking',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
 
-<<<<<<< Updated upstream
-    // 3. Detail Booking berdasarkan ID (GET /api/v1/bookings/{id})
-    public function show($id)
-    {
-        $booking = Booking::find($id);
-=======
     public function show(Request $request, $id)
     {
         $booking = Booking::with(['customer', 'room.hotel', 'voucher', 'payment', 'review'])->find($id);
->>>>>>> Stashed changes
 
         if (!$booking) {
             return response()->json([
                 'success' => false,
-<<<<<<< Updated upstream
-                'message' => 'Data booking tidak ditemukan.'
-=======
-                'message' => 'Data booking tidak ditemukan.',
->>>>>>> Stashed changes
+                'message' => 'Data booking tidak ditemukan',
             ], 404);
         }
 
@@ -246,14 +191,14 @@ class BookingController extends Controller
         if (!$user->isAdmin() && (!$user->customer || (int) $booking->customer_id !== (int) $user->customer->id)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak memiliki akses ke booking ini.',
+                'message' => 'Tidak punya akses ke booking ini',
             ], 403);
         }
 
         return response()->json([
             'success' => true,
-            'data'    => $booking,
-        ], 200);
+            'data' => $booking,
+        ]);
     }
 
     public function cancel(Request $request, $id)
@@ -263,7 +208,7 @@ class BookingController extends Controller
         if (!$booking) {
             return response()->json([
                 'success' => false,
-                'message' => 'Data booking tidak ditemukan.',
+                'message' => 'Data booking tidak ditemukan',
             ], 404);
         }
 
@@ -271,22 +216,22 @@ class BookingController extends Controller
         if (!$user->isAdmin() && (!$user->customer || (int) $booking->customer_id !== (int) $user->customer->id)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak memiliki izin membatalkan booking ini.',
+                'message' => 'Tidak punya izin membatalkan booking ini',
             ], 403);
         }
 
         if (!in_array($booking->status, ['pending', 'paid', 'confirmed'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => "Booking dengan status {$booking->status} tidak dapat dibatalkan.",
+                'message' => "Booking dengan status {$booking->status} tidak bisa dibatalkan",
             ], 400);
         }
 
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
-
             $booking->update(['status' => 'cancelled']);
 
+            // kalau sudah bayar, ubah status payment jadi refunded
             if ($booking->payment && $booking->payment->status === 'paid') {
                 $booking->payment->update(['status' => 'refunded']);
             }
@@ -299,16 +244,15 @@ class BookingController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Booking berhasil dibatalkan.',
-                'data'    => $booking->fresh(['customer', 'room.hotel', 'voucher', 'payment']),
-            ], 200);
+                'message' => 'Booking berhasil dibatalkan',
+                'data' => $booking->fresh(['customer', 'room.hotel', 'voucher', 'payment']),
+            ]);
         } catch (\Exception $e) {
             DB::rollBack();
-
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membatalkan booking.',
-                'error'   => $e->getMessage(),
+                'message' => 'Gagal membatalkan booking',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -320,7 +264,7 @@ class BookingController extends Controller
         if (!$booking) {
             return response()->json([
                 'success' => false,
-                'message' => 'Data booking tidak ditemukan.',
+                'message' => 'Data booking tidak ditemukan',
             ], 404);
         }
 
@@ -331,8 +275,8 @@ class BookingController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Status booking tidak valid.',
-                'errors'  => $validator->errors(),
+                'message' => 'Status tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -340,12 +284,12 @@ class BookingController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Status booking berhasil diperbarui.',
-            'data'    => $booking->load(['customer', 'room.hotel', 'payment']),
-        ], 200);
+            'message' => 'Status booking berhasil diubah',
+            'data' => $booking->load(['customer', 'room.hotel', 'payment']),
+        ]);
     }
 
-    private function generateBookingCode(): string
+    private function generateBookingCode()
     {
         do {
             $code = 'TRP-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));

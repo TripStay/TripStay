@@ -16,13 +16,14 @@ class PaymentController extends Controller
         $user = $request->user();
         $query = Payment::with('booking.room.hotel');
 
+        // selain admin, hanya ambil riwayat pembayaran milik sendiri
         if (!$user->isAdmin()) {
             if (!$user->customer) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Daftar pembayaran.',
-                    'data'    => [],
-                ], 200);
+                    'message' => 'Belum ada riwayat pembayaran',
+                    'data' => [],
+                ]);
             }
 
             $customerId = $user->customer->id;
@@ -31,26 +32,28 @@ class PaymentController extends Controller
             });
         }
 
+        $payments = $query->orderBy('id', 'desc')->get();
+
         return response()->json([
             'success' => true,
-            'message' => 'Daftar pembayaran berhasil diambil.',
-            'data'    => $query->orderBy('id', 'desc')->get(),
-        ], 200);
+            'message' => 'Data pembayaran berhasil diambil',
+            'data' => $payments,
+        ]);
     }
 
     public function pay(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'booking_id' => 'required|integer|exists:bookings,id',
-            'method'     => 'required|string|max:50',
-            'amount'     => 'required|numeric|min:1',
+            'method' => 'required|string|max:50',
+            'amount' => 'required|numeric|min:1',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi pembayaran gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Input pembayaran tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -60,35 +63,36 @@ class PaymentController extends Controller
         if (!$user->isAdmin() && (!$user->customer || (int) $booking->customer_id !== (int) $user->customer->id)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak memiliki izin membayar booking ini.',
+                'message' => 'Tidak punya izin untuk membayar booking ini',
             ], 403);
         }
 
         if ($booking->status !== 'pending') {
             return response()->json([
                 'success' => false,
-                'message' => "Booking ini tidak dapat dibayar karena berstatus: {$booking->status}",
+                'message' => "Booking tidak bisa dibayar karena statusnya {$booking->status}",
             ], 400);
         }
 
         if ((float) $request->amount < (float) $booking->total_price) {
             return response()->json([
                 'success' => false,
-                'message' => 'Nominal kurang. Total tagihan adalah Rp ' . number_format($booking->total_price, 0, ',', '.'),
+                'message' => 'Nominal kurang, total tagihan Rp ' . number_format($booking->total_price, 0, ',', '.'),
             ], 422);
         }
 
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
-
+            // catat pembayaran baru
             $payment = Payment::create([
                 'booking_id' => $booking->id,
-                'amount'     => $request->amount,
-                'method'     => $request->method,
-                'status'     => 'paid',
-                'pay_date'   => now(),
+                'amount' => $request->amount,
+                'method' => $request->method,
+                'status' => 'paid',
+                'pay_date' => now(),
             ]);
 
+            // update status booking jadi paid
             $booking->update([
                 'status' => 'paid',
             ]);
@@ -97,19 +101,18 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Pembayaran berhasil! Status booking kini PAID.',
-                'data'    => [
+                'message' => 'Pembayaran berhasil, status booking sekarang paid',
+                'data' => [
                     'payment' => $payment,
                     'booking' => $booking->fresh(['customer', 'room.hotel', 'voucher']),
                 ],
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal memproses pembayaran.',
-                'error'   => $e->getMessage(),
+                'message' => 'Gagal memproses pembayaran',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -121,7 +124,7 @@ class PaymentController extends Controller
         if (!$payment) {
             return response()->json([
                 'success' => false,
-                'message' => 'Data pembayaran untuk booking ini belum ditemukan.',
+                'message' => 'Data pembayaran tidak ditemukan',
             ], 404);
         }
 
@@ -129,13 +132,13 @@ class PaymentController extends Controller
         if (!$user->isAdmin() && (!$user->customer || (int) $payment->booking->customer_id !== (int) $user->customer->id)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak memiliki akses ke data pembayaran ini.',
+                'message' => 'Tidak punya akses ke data pembayaran ini',
             ], 403);
         }
 
         return response()->json([
             'success' => true,
-            'data'    => $payment,
-        ], 200);
+            'data' => $payment,
+        ]);
     }
 }

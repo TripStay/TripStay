@@ -38,6 +38,7 @@ class RoomController extends Controller
             $query->where('base_price', '<=', (float) $request->max_price);
         }
 
+        // filter kamar yang kosong di rentang tanggal tertentu
         if ($request->filled('check_in') && $request->filled('check_out')) {
             $checkIn = $request->check_in;
             $checkOut = $request->check_out;
@@ -45,8 +46,8 @@ class RoomController extends Controller
             $query->where('status', 'available')
                 ->whereDoesntHave('bookings', function ($q) use ($checkIn, $checkOut) {
                     $q->whereIn('status', ['pending', 'paid', 'confirmed', 'checked_in'])
-                      ->where('check_in', '<', $checkOut)
-                      ->where('check_out', '>', $checkIn);
+                        ->where('check_in', '<', $checkOut)
+                        ->where('check_out', '>', $checkIn);
                 });
         }
 
@@ -54,9 +55,9 @@ class RoomController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Daftar kamar berhasil diambil.',
-            'data'    => $rooms,
-        ], 200);
+            'message' => 'Data kamar berhasil diambil',
+            'data' => $rooms,
+        ]);
     }
 
     public function show($id)
@@ -66,14 +67,14 @@ class RoomController extends Controller
         if (!$room) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kamar tidak ditemukan.',
+                'message' => 'Kamar tidak ditemukan',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data'    => $room,
-        ], 200);
+            'data' => $room,
+        ]);
     }
 
     public function checkAvailability(Request $request, $id)
@@ -83,20 +84,20 @@ class RoomController extends Controller
         if (!$room) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kamar tidak ditemukan.',
+                'message' => 'Kamar tidak ditemukan',
             ], 404);
         }
 
         $validator = Validator::make($request->all(), [
-            'check_in'  => 'required|date|after_or_equal:today',
+            'check_in' => 'required|date|after_or_equal:today',
             'check_out' => 'required|date|after:check_in',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi tanggal gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Format tanggal tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -105,38 +106,38 @@ class RoomController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => [
-                'room_id'         => $room->id,
-                'available'       => $available,
-                'check_in'        => $request->check_in,
-                'check_out'       => $request->check_out,
-                'total_nights'    => $totalNights,
+            'data' => [
+                'room_id' => $room->id,
+                'available' => $available,
+                'check_in' => $request->check_in,
+                'check_out' => $request->check_out,
+                'total_nights' => $totalNights,
                 'price_per_night' => (float) $room->base_price,
                 'estimated_total' => $totalNights * (float) $room->base_price,
             ],
-        ], 200);
+        ]);
     }
 
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'hotel_id'    => 'required|integer|exists:hotels,id',
+            'hotel_id' => 'required|integer|exists:hotels,id',
             'room_number' => 'required|string|max:30',
-            'name'        => 'required|string|max:255',
-            'type'        => 'required|string|max:50',
+            'name' => 'required|string|max:255',
+            'type' => 'required|string|max:50',
             'description' => 'nullable|string',
-            'capacity'    => 'required|integer|min:1',
-            'base_price'  => 'required|numeric|min:0',
-            'status'      => 'nullable|in:available,maintenance,unavailable',
-            'image_url'   => 'nullable|url|max:255',
-            'facilities'  => 'nullable|array',
+            'capacity' => 'required|integer|min:1',
+            'base_price' => 'required|numeric|min:0',
+            'status' => 'nullable|in:available,maintenance,unavailable',
+            'image_url' => 'nullable|url|max:255',
+            'facilities' => 'nullable|array',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi data kamar gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Data kamar tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -144,8 +145,8 @@ class RoomController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Kamar berhasil ditambahkan.',
-            'data'    => $room->load('hotel'),
+            'message' => 'Kamar berhasil ditambahkan',
+            'data' => $room->load('hotel'),
         ], 201);
     }
 
@@ -156,28 +157,28 @@ class RoomController extends Controller
         if (!$room) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kamar tidak ditemukan.',
+                'message' => 'Kamar tidak ditemukan',
             ], 404);
         }
 
         $validator = Validator::make($request->all(), [
-            'hotel_id'    => 'sometimes|required|integer|exists:hotels,id',
+            'hotel_id' => 'sometimes|required|integer|exists:hotels,id',
             'room_number' => 'sometimes|required|string|max:30',
-            'name'        => 'sometimes|required|string|max:255',
-            'type'        => 'sometimes|required|string|max:50',
+            'name' => 'sometimes|required|string|max:255',
+            'type' => 'sometimes|required|string|max:50',
             'description' => 'nullable|string',
-            'capacity'    => 'sometimes|required|integer|min:1',
-            'base_price'  => 'sometimes|required|numeric|min:0',
-            'status'      => 'nullable|in:available,maintenance,unavailable',
-            'image_url'   => 'nullable|url|max:255',
-            'facilities'  => 'nullable|array',
+            'capacity' => 'sometimes|required|integer|min:1',
+            'base_price' => 'sometimes|required|numeric|min:0',
+            'status' => 'nullable|in:available,maintenance,unavailable',
+            'image_url' => 'nullable|url|max:255',
+            'facilities' => 'nullable|array',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi update kamar gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Input update kamar tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -185,9 +186,9 @@ class RoomController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Data kamar berhasil diperbarui.',
-            'data'    => $room->load('hotel'),
-        ], 200);
+            'message' => 'Data kamar berhasil diupdate',
+            'data' => $room->load('hotel'),
+        ]);
     }
 
     public function destroy($id)
@@ -197,7 +198,7 @@ class RoomController extends Controller
         if (!$room) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kamar tidak ditemukan.',
+                'message' => 'Kamar tidak ditemukan',
             ], 404);
         }
 
@@ -205,7 +206,7 @@ class RoomController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Kamar berhasil dihapus.',
-        ], 200);
+            'message' => 'Kamar berhasil dihapus',
+        ]);
     }
 }

@@ -13,20 +13,23 @@ class CustomerController extends Controller
     {
         $query = Customer::with('user');
 
+        // filter pencarian berdasarkan nama, email, atau no hp
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
+            $keyword = $request->search;
+            $query->where(function ($q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('email', 'like', "%{$keyword}%")
+                    ->orWhere('phone', 'like', "%{$keyword}%");
             });
         }
 
+        $customers = $query->orderBy('id', 'desc')->get();
+
         return response()->json([
             'success' => true,
-            'message' => 'Daftar customer berhasil diambil.',
-            'data'    => $query->orderBy('id', 'desc')->get(),
-        ], 200);
+            'message' => 'Data customer berhasil diambil',
+            'data' => $customers,
+        ]);
     }
 
     public function show($id)
@@ -36,31 +39,31 @@ class CustomerController extends Controller
         if (!$customer) {
             return response()->json([
                 'success' => false,
-                'message' => 'Customer tidak ditemukan.',
+                'message' => 'Customer tidak ditemukan',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data'    => $customer,
-        ], 200);
+            'data' => $customer,
+        ]);
     }
 
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'      => 'required|string|max:255',
-            'email'     => 'required|email|unique:customers,email',
-            'phone'     => 'nullable|string|max:30',
-            'address'   => 'nullable|string',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:customers,email',
+            'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string',
             'id_number' => 'nullable|string|max:50',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi data customer gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Data customer tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -68,8 +71,8 @@ class CustomerController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Customer berhasil ditambahkan.',
-            'data'    => $customer,
+            'message' => 'Customer berhasil ditambahkan',
+            'data' => $customer,
         ], 201);
     }
 
@@ -80,23 +83,23 @@ class CustomerController extends Controller
         if (!$customer) {
             return response()->json([
                 'success' => false,
-                'message' => 'Customer tidak ditemukan.',
+                'message' => 'Customer tidak ditemukan',
             ], 404);
         }
 
         $validator = Validator::make($request->all(), [
-            'name'      => 'sometimes|required|string|max:255',
-            'email'     => 'sometimes|required|email|unique:customers,email,' . $customer->id,
-            'phone'     => 'nullable|string|max:30',
-            'address'   => 'nullable|string',
+            'name' => 'sometimes|required|string|max:255',
+            'email' => 'sometimes|required|email|unique:customers,email,' . $customer->id,
+            'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string',
             'id_number' => 'nullable|string|max:50',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi update customer gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Input update tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -104,9 +107,9 @@ class CustomerController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Data customer berhasil diperbarui.',
-            'data'    => $customer,
-        ], 200);
+            'message' => 'Data customer berhasil diupdate',
+            'data' => $customer,
+        ]);
     }
 
     public function destroy($id)
@@ -116,7 +119,7 @@ class CustomerController extends Controller
         if (!$customer) {
             return response()->json([
                 'success' => false,
-                'message' => 'Customer tidak ditemukan.',
+                'message' => 'Customer tidak ditemukan',
             ], 404);
         }
 
@@ -124,7 +127,7 @@ class CustomerController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Customer berhasil dihapus.',
-        ], 200);
+            'message' => 'Customer berhasil dihapus',
+        ]);
     }
 }

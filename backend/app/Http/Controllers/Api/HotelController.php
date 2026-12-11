@@ -17,12 +17,13 @@ class HotelController extends Controller
             $query->where('city', 'like', '%' . $request->city . '%');
         }
 
+        // cari berdasarkan nama hotel, kota, atau alamat
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('city', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%");
+            $keyword = $request->search;
+            $query->where(function ($q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('city', 'like', "%{$keyword}%")
+                    ->orWhere('address', 'like', "%{$keyword}%");
             });
         }
 
@@ -34,9 +35,9 @@ class HotelController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Daftar hotel berhasil diambil.',
-            'data'    => $hotels,
-        ], 200);
+            'message' => 'Data hotel berhasil diambil',
+            'data' => $hotels,
+        ]);
     }
 
     public function show($id)
@@ -46,33 +47,33 @@ class HotelController extends Controller
         if (!$hotel) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hotel tidak ditemukan.',
+                'message' => 'Hotel tidak ditemukan',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data'    => $hotel,
-        ], 200);
+            'data' => $hotel,
+        ]);
     }
 
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'        => 'required|string|max:255',
-            'city'        => 'required|string|max:100',
-            'address'     => 'required|string',
+            'name' => 'required|string|max:255',
+            'city' => 'required|string|max:100',
+            'address' => 'required|string',
             'description' => 'nullable|string',
-            'rating'      => 'nullable|numeric|min:0|max:5',
-            'image_url'   => 'nullable|url|max:255',
-            'facilities'  => 'nullable|array',
+            'rating' => 'nullable|numeric|min:0|max:5',
+            'image_url' => 'nullable|url|max:255',
+            'facilities' => 'nullable|array',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi data hotel gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Data hotel tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -80,8 +81,8 @@ class HotelController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Hotel berhasil ditambahkan.',
-            'data'    => $hotel,
+            'message' => 'Hotel berhasil ditambahkan',
+            'data' => $hotel,
         ], 201);
     }
 
@@ -92,25 +93,25 @@ class HotelController extends Controller
         if (!$hotel) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hotel tidak ditemukan.',
+                'message' => 'Hotel tidak ditemukan',
             ], 404);
         }
 
         $validator = Validator::make($request->all(), [
-            'name'        => 'sometimes|required|string|max:255',
-            'city'        => 'sometimes|required|string|max:100',
-            'address'     => 'sometimes|required|string',
+            'name' => 'sometimes|required|string|max:255',
+            'city' => 'sometimes|required|string|max:100',
+            'address' => 'sometimes|required|string',
             'description' => 'nullable|string',
-            'rating'      => 'nullable|numeric|min:0|max:5',
-            'image_url'   => 'nullable|url|max:255',
-            'facilities'  => 'nullable|array',
+            'rating' => 'nullable|numeric|min:0|max:5',
+            'image_url' => 'nullable|url|max:255',
+            'facilities' => 'nullable|array',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi update hotel gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Input update hotel tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -118,9 +119,9 @@ class HotelController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Data hotel berhasil diperbarui.',
-            'data'    => $hotel,
-        ], 200);
+            'message' => 'Data hotel berhasil diupdate',
+            'data' => $hotel,
+        ]);
     }
 
     public function destroy($id)
@@ -130,7 +131,7 @@ class HotelController extends Controller
         if (!$hotel) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hotel tidak ditemukan.',
+                'message' => 'Hotel tidak ditemukan',
             ], 404);
         }
 
@@ -138,7 +139,7 @@ class HotelController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Hotel berhasil dihapus.',
-        ], 200);
+            'message' => 'Hotel berhasil dihapus',
+        ]);
     }
 }

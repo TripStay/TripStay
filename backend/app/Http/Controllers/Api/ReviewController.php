@@ -18,62 +18,66 @@ class ReviewController extends Controller
             $query->where('hotel_id', $request->hotel_id);
         }
 
+        $reviews = $query->orderBy('id', 'desc')->get();
+
         return response()->json([
             'success' => true,
-            'message' => 'Daftar ulasan berhasil diambil.',
-            'data'    => $query->orderBy('id', 'desc')->get(),
-        ], 200);
+            'message' => 'Data ulasan berhasil diambil',
+            'data' => $reviews,
+        ]);
     }
 
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'booking_id' => 'required|integer|exists:bookings,id|unique:reviews,booking_id',
-            'rating'     => 'required|integer|min:1|max:5',
-            'comment'    => 'nullable|string|max:1000',
+            'rating' => 'required|integer|min:1|max:5',
+            'comment' => 'nullable|string|max:1000',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi ulasan gagal.',
-                'errors'  => $validator->errors(),
+                'message' => 'Input ulasan tidak valid',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
         $booking = Booking::with('room.hotel')->find($request->booking_id);
         $user = $request->user();
 
+        // pastikan user cuma bisa review booking miliknya sendiri
         if (!$user->isAdmin() && (!$user->customer || (int) $booking->customer_id !== (int) $user->customer->id)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda hanya dapat memberi ulasan pada booking milik sendiri.',
+                'message' => 'Hanya bisa memberi ulasan untuk booking sendiri',
             ], 403);
         }
 
         if (!in_array($booking->status, ['paid', 'confirmed', 'checked_in', 'completed'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ulasan hanya dapat diberikan untuk booking yang sudah dibayar/selesai.',
+                'message' => 'Booking belum dibayar atau belum selesai',
             ], 422);
         }
 
         $review = Review::create([
-            'booking_id'  => $booking->id,
+            'booking_id' => $booking->id,
             'customer_id' => $booking->customer_id,
-            'hotel_id'    => $booking->room->hotel_id,
-            'rating'      => $request->rating,
-            'comment'     => $request->comment,
+            'hotel_id' => $booking->room->hotel_id,
+            'rating' => $request->rating,
+            'comment' => $request->comment,
         ]);
 
+        // hitung ulang rata-rata rating hotel
         if ($booking->room && $booking->room->hotel) {
             $booking->room->hotel->refreshRating();
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Ulasan berhasil ditambahkan.',
-            'data'    => $review->load(['customer', 'hotel']),
+            'message' => 'Ulasan berhasil disimpan',
+            'data' => $review->load(['customer', 'hotel']),
         ], 201);
     }
 
@@ -84,7 +88,7 @@ class ReviewController extends Controller
         if (!$review) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ulasan tidak ditemukan.',
+                'message' => 'Ulasan tidak ditemukan',
             ], 404);
         }
 
@@ -92,7 +96,7 @@ class ReviewController extends Controller
         if (!$user->isAdmin() && (!$user->customer || (int) $review->customer_id !== (int) $user->customer->id)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak diizinkan menghapus ulasan ini.',
+                'message' => 'Tidak punya izin menghapus ulasan ini',
             ], 403);
         }
 
@@ -105,7 +109,7 @@ class ReviewController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Ulasan berhasil dihapus.',
-        ], 200);
+            'message' => 'Ulasan berhasil dihapus',
+        ]);
     }
 }
