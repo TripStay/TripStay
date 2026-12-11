@@ -42,7 +42,7 @@ class VillaController extends Controller
 
     public function show($id)
     {
-        $villa = Hotel::with(['rooms', 'reviews.customer'])->find($id);
+        $villa = Villa::with(['rooms', 'reviews.customer'])->find($id);
 
         if (!$villa) {
             return response()->json([
@@ -88,7 +88,7 @@ class VillaController extends Controller
 
     public function update(Request $request, $id)
     {
-        $villa = Hotel::find($id);
+        $villa = Villa::find($id);
 
         if (!$villa) {
             return response()->json([
@@ -126,7 +126,7 @@ class VillaController extends Controller
 
     public function destroy($id)
     {
-        $villa = Hotel::find($id);
+        $villa = Villa::find($id);
 
         if (!$villa) {
             return response()->json([
