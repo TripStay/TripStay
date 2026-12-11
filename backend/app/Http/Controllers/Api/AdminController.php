@@ -17,6 +17,7 @@ class AdminController extends Controller
     {
         return response()->json([
             'success' => true,
+            'message' => 'Ringkasan dashboard admin.',
             'data' => [
                 'total_users' => User::count(),
                 'total_partners' => Partner::count(),
@@ -37,6 +38,7 @@ class AdminController extends Controller
 
         return response()->json([
             'success' => true,
+            'message' => 'Daftar pengguna.',
             'data' => $users,
         ]);
     }
@@ -64,6 +66,7 @@ class AdminController extends Controller
 
         return response()->json([
             'success' => true,
+            'message' => 'Daftar mitra.',
             'data' => $query->get(),
         ]);
     }
@@ -97,6 +100,7 @@ class AdminController extends Controller
 
         return response()->json([
             'success' => true,
+            'message' => 'Daftar hotel dan villa.',
             'data' => $query->get(),
         ]);
     }
