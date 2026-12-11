@@ -1,31 +1,6 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
---
--- Host: 127.0.0.1
--- Waktu pembuatan: 11 Des 2026 pada 12.05
--- Versi server: 10.4.32-MariaDB
--- Versi PHP: 8.0.30
-
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
-
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
-
---
--- Database: `db_booking_villa`
---
-
--- --------------------------------------------------------
-
---
--- Struktur dari tabel `bookings`
---
 
 CREATE TABLE `bookings` (
   `id` bigint(20) UNSIGNED NOT NULL,
@@ -42,10 +17,6 @@ CREATE TABLE `bookings` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data untuk tabel `bookings`
---
-
 INSERT INTO `bookings` (`id`, `customer_id`, `room_id`, `voucher_id`, `booking_code`, `check_in`, `check_out`, `discount_amount`, `total_price`, `status`, `created_at`, `updated_at`) VALUES
 (1, 1, 1, NULL, 'TRP-REV-58979', '2026-11-01', '2026-11-03', 0.00, 2500000.00, 'completed', '2026-12-11 10:59:38', '2026-12-11 10:59:38'),
 (2, 1, 2, NULL, 'TRP-REV-32318', '2026-11-05', '2026-11-07', 0.00, 3200000.00, 'completed', '2026-12-11 10:59:38', '2026-12-11 10:59:38'),
@@ -53,7 +24,6 @@ INSERT INTO `bookings` (`id`, `customer_id`, `room_id`, `voucher_id`, `booking_c
 (4, 1, 4, NULL, 'TRP-REV-36321', '2026-11-15', '2026-11-17', 0.00, 1900000.00, 'completed', '2026-12-11 10:59:38', '2026-12-11 10:59:38'),
 (5, 1, 5, NULL, 'TRP-REV-67639', '2026-11-20', '2026-11-22', 0.00, 2700000.00, 'completed', '2026-12-11 10:59:38', '2026-12-11 10:59:38');
 
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `customers`
@@ -78,7 +48,6 @@ CREATE TABLE `customers` (
 INSERT INTO `customers` (`id`, `user_id`, `name`, `email`, `phone`, `address`, `id_number`, `created_at`, `updated_at`) VALUES
 (1, 2, 'Budi Santoso', 'budi@tripstay.com', '081234567890', 'Jl. Sudirman No. 10, Jakarta', '3171012345670001', '2026-12-11 03:47:22', '2026-12-11 03:47:22');
 
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `failed_jobs`
@@ -93,8 +62,6 @@ CREATE TABLE `failed_jobs` (
   `exception` longtext NOT NULL,
   `failed_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `hotels`
@@ -168,8 +135,6 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (12, '2026_12_01_023300_create_payments_table', 1),
 (13, '2026_12_01_023400_create_reviews_table', 1);
 
--- --------------------------------------------------------
-
 --
 -- Struktur dari tabel `password_resets`
 --
@@ -179,8 +144,6 @@ CREATE TABLE `password_resets` (
   `token` varchar(255) NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `payments`
@@ -197,8 +160,6 @@ CREATE TABLE `payments` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
-
 --
 -- Struktur dari tabel `personal_access_tokens`
 --
@@ -214,8 +175,6 @@ CREATE TABLE `personal_access_tokens` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `reviews`
@@ -242,8 +201,6 @@ INSERT INTO `reviews` (`id`, `booking_id`, `customer_id`, `hotel_id`, `rating`, 
 (3, 3, 1, 2, 4, 'Lokasi strategis dan dapurnya lengkap buat masak bareng, cuma sinyal WiFi di teras agak pelan.', '2026-12-11 10:59:38', '2026-12-11 10:59:38'),
 (4, 4, 1, 3, 5, 'Foto sama aslinya 100% sesuai. Proses check-in pakai kode booking TripStay cepet banget!', '2026-12-11 10:59:38', '2026-12-11 10:59:38'),
 (5, 5, 1, 4, 4, 'Kamar luas dan fasilitas BBQ-nya berfungsi dengan baik. Bakal balik lagi liburan selanjutnya!', '2026-12-11 10:59:38', '2026-12-11 10:59:38');
-
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `rooms`
@@ -300,7 +257,6 @@ INSERT INTO `rooms` (`id`, `hotel_id`, `room_number`, `name`, `type`, `descripti
 (30, 4, 'STE-403', 'Ubud Tropical Haven Villa - Executive Suite', 'Suite', 'Suite mewah dengan ruang tamu terpisah dan bathtub.', 4, 1950000.00, 'available', 'https://images.unsplash.com/photo-1591088398332-8a7791972843?w=1000', '[\"AC\",\"WiFi\",\"Bathtub\",\"Private Pool\",\"Sarapan\"]', '2026-12-11 10:57:49', '2026-12-11 10:57:49'),
 (31, 5, 'STE-503', 'Lembang Pinewood Villa - Executive Suite', 'Suite', 'Suite mewah dengan ruang tamu terpisah dan bathtub.', 4, 1950000.00, 'available', 'https://images.unsplash.com/photo-1591088398332-8a7791972843?w=1000', '[\"AC\",\"WiFi\",\"Bathtub\",\"Private Pool\",\"Sarapan\"]', '2026-12-11 10:57:49', '2026-12-11 10:57:49');
 
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `users`
@@ -326,7 +282,6 @@ INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `ro
 (1, 'Admin TripStay', 'admin@tripstay.com', NULL, '$2y$10$zO5m1C5MI17D3rLdp8qvH.VsfeJxCSZ9nicNIHjPwHidyxaKFUCMy', 'admin', NULL, '2026-12-11 03:47:22', '2026-12-11 03:47:22'),
 (2, 'Budi Santoso', 'budi@tripstay.com', NULL, '$2y$10$JyCQUlX7TgmDVA9SsGUcg.nx7vXITBkxGhUIKdrWmEu8I5rn7nHzy', 'customer', NULL, '2026-12-11 03:47:22', '2026-12-11 03:47:22');
 
--- --------------------------------------------------------
 
 --
 -- Struktur dari tabel `vouchers`
@@ -357,196 +312,100 @@ INSERT INTO `vouchers` (`id`, `code`, `name`, `discount_type`, `discount_value`,
 (1, 'TRIPSTAY10', 'Diskon 10% Pengguna Baru', 'percentage', 10.00, 300000.00, 200000.00, 100, 0, '2026-12-10', '2027-12-11', 1, '2026-12-11 03:47:22', '2026-12-11 03:47:22'),
 (2, 'HEMAT50K', 'Potongan Langsung Rp 50.000', 'fixed', 50000.00, 250000.00, NULL, 50, 0, '2026-12-10', '2027-12-11', 1, '2026-12-11 03:47:22', '2026-12-11 03:47:22');
 
---
--- Indexes for dumped tables
---
 
---
--- Indeks untuk tabel `bookings`
---
 ALTER TABLE `bookings`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `bookings_booking_code_unique` (`booking_code`);
 
---
--- Indeks untuk tabel `customers`
---
 ALTER TABLE `customers`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `customers_email_unique` (`email`),
   ADD KEY `customers_user_id_foreign` (`user_id`);
 
---
--- Indeks untuk tabel `failed_jobs`
---
 ALTER TABLE `failed_jobs`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `failed_jobs_uuid_unique` (`uuid`);
 
---
--- Indeks untuk tabel `hotels`
---
 ALTER TABLE `hotels`
   ADD PRIMARY KEY (`id`);
 
---
--- Indeks untuk tabel `migrations`
---
 ALTER TABLE `migrations`
   ADD PRIMARY KEY (`id`);
 
---
--- Indeks untuk tabel `password_resets`
---
 ALTER TABLE `password_resets`
   ADD KEY `password_resets_email_index` (`email`);
 
---
--- Indeks untuk tabel `payments`
---
 ALTER TABLE `payments`
   ADD PRIMARY KEY (`id`),
   ADD KEY `payments_booking_id_foreign` (`booking_id`);
 
---
--- Indeks untuk tabel `personal_access_tokens`
---
 ALTER TABLE `personal_access_tokens`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `personal_access_tokens_token_unique` (`token`),
   ADD KEY `personal_access_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`);
 
---
--- Indeks untuk tabel `reviews`
---
 ALTER TABLE `reviews`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `reviews_booking_id_unique` (`booking_id`),
   ADD KEY `reviews_customer_id_foreign` (`customer_id`),
   ADD KEY `reviews_hotel_id_foreign` (`hotel_id`);
 
---
--- Indeks untuk tabel `rooms`
---
 ALTER TABLE `rooms`
   ADD PRIMARY KEY (`id`),
   ADD KEY `rooms_hotel_id_foreign` (`hotel_id`);
 
---
--- Indeks untuk tabel `users`
---
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `users_email_unique` (`email`);
 
---
--- Indeks untuk tabel `vouchers`
---
 ALTER TABLE `vouchers`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `vouchers_code_unique` (`code`);
 
---
--- AUTO_INCREMENT untuk tabel yang dibuang
---
-
---
--- AUTO_INCREMENT untuk tabel `bookings`
---
 ALTER TABLE `bookings`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
---
--- AUTO_INCREMENT untuk tabel `customers`
---
 ALTER TABLE `customers`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
---
--- AUTO_INCREMENT untuk tabel `failed_jobs`
---
 ALTER TABLE `failed_jobs`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT untuk tabel `hotels`
---
 ALTER TABLE `hotels`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
---
--- AUTO_INCREMENT untuk tabel `migrations`
---
 ALTER TABLE `migrations`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
---
--- AUTO_INCREMENT untuk tabel `payments`
---
 ALTER TABLE `payments`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT untuk tabel `personal_access_tokens`
---
 ALTER TABLE `personal_access_tokens`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT untuk tabel `reviews`
---
 ALTER TABLE `reviews`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
---
--- AUTO_INCREMENT untuk tabel `rooms`
---
 ALTER TABLE `rooms`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
---
--- AUTO_INCREMENT untuk tabel `users`
---
 ALTER TABLE `users`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
---
--- AUTO_INCREMENT untuk tabel `vouchers`
---
 ALTER TABLE `vouchers`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
---
--- Ketidakleluasaan untuk tabel pelimpahan (Dumped Tables)
---
-
---
--- Ketidakleluasaan untuk tabel `customers`
---
 ALTER TABLE `customers`
   ADD CONSTRAINT `customers_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
---
--- Ketidakleluasaan untuk tabel `payments`
---
 ALTER TABLE `payments`
   ADD CONSTRAINT `payments_booking_id_foreign` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE CASCADE;
 
---
--- Ketidakleluasaan untuk tabel `reviews`
---
 ALTER TABLE `reviews`
   ADD CONSTRAINT `reviews_booking_id_foreign` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `reviews_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `reviews_hotel_id_foreign` FOREIGN KEY (`hotel_id`) REFERENCES `hotels` (`id`) ON DELETE CASCADE;
 
---
--- Ketidakleluasaan untuk tabel `rooms`
---
 ALTER TABLE `rooms`
   ADD CONSTRAINT `rooms_hotel_id_foreign` FOREIGN KEY (`hotel_id`) REFERENCES `hotels` (`id`) ON DELETE CASCADE;
 COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
