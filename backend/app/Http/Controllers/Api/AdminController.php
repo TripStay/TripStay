@@ -13,29 +13,32 @@ use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
-    // 0. Ringkasan Dashboard Admin (nyambung ke AdminDashboardPage & Booking)
     public function dashboard()
     {
         return response()->json([
             'success' => true,
-            'data'    => [
-                'total_users'      => User::count(),
-                'total_partners'   => Partner::count(),
+            'data' => [
+                'total_users' => User::count(),
+                'total_partners' => Partner::count(),
                 'pending_partners' => Partner::where('verify_status', 'pending')->count(),
-                'total_hotels'     => Hotel::count(),
-                'pending_hotels'   => Hotel::where('status', 'pending')->count(),
-                'total_rooms'      => Room::count(),
-                'total_bookings'   => Booking::count(),
+                'total_hotels' => Hotel::count(),
+                'pending_hotels' => Hotel::where('status', 'pending')->count(),
+                'total_rooms' => Room::count(),
+                'total_bookings' => Booking::count(),
             ],
         ]);
     }
 
-    // 1. Kelola User & Customer (lihat daftar & blokir/aktifkan)
     public function users()
     {
-        $users = User::with(['role', 'customer', 'partner'])->latest()->get();
+        $users = User::with(['role', 'customer', 'partner'])
+            ->latest()
+            ->get();
 
-        return response()->json(['success' => true, 'data' => $users]);
+        return response()->json([
+            'success' => true,
+            'data' => $users,
+        ]);
     }
 
     public function toggleUserStatus(int $id)
@@ -44,140 +47,192 @@ class AdminController extends Controller
         $user->status = $user->status === 'active' ? 'suspended' : 'active';
         $user->save();
 
-        return response()->json(['success' => true, 'message' => 'Status user diperbarui.', 'data' => $user]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Status user diperbarui.',
+            'data' => $user,
+        ]);
     }
 
-    // 2. Verifikasi Mitra (Partner)
     public function partners(Request $request)
     {
         $query = Partner::with('user')->latest();
+
         if ($request->filled('verify_status')) {
             $query->where('verify_status', $request->query('verify_status'));
         }
 
-        return response()->json(['success' => true, 'data' => $query->get()]);
+        return response()->json([
+            'success' => true,
+            'data' => $query->get(),
+        ]);
     }
 
     public function verifyPartner(Request $request, int $id)
     {
-        $data = $request->validate(['verify_status' => 'required|in:verified,rejected']);
+        $data = $request->validate([
+            'verify_status' => 'required|in:verified,rejected',
+        ]);
 
         $partner = Partner::findOrFail($id);
         $partner->update([
-            'verify_status'        => $data['verify_status'],
+            'verify_status' => $data['verify_status'],
             'verified_by_admin_id' => $request->user()->id,
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Status mitra diperbarui.', 'data' => $partner]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Status mitra diperbarui.',
+            'data' => $partner,
+        ]);
     }
 
-    // 3. Kelola & Verifikasi Hotel/Villa
     public function hotels(Request $request)
     {
         $query = Hotel::with(['partner', 'rooms'])->latest();
+
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }
 
-        return response()->json(['success' => true, 'data' => $query->get()]);
+        return response()->json([
+            'success' => true,
+            'data' => $query->get(),
+        ]);
     }
 
     public function verifyHotel(Request $request, int $id)
     {
-        $data = $request->validate(['status' => 'required|in:active,rejected']);
+        $data = $request->validate([
+            'status' => 'required|in:active,rejected',
+        ]);
 
         $hotel = Hotel::findOrFail($id);
         $hotel->update([
-            'status'               => $data['status'],
+            'status' => $data['status'],
             'verified_by_admin_id' => $request->user()->id,
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Status hotel diperbarui.', 'data' => $hotel]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Status hotel diperbarui.',
+            'data' => $hotel,
+        ]);
     }
 
     public function storeHotel(Request $request)
     {
         $data = $request->validate([
-            'partner_id'    => 'required|exists:partners,id',
-            'name'          => 'required|string|max:150',
+            'partner_id' => 'required|exists:partners,id',
+            'name' => 'required|string|max:150',
             'property_type' => 'sometimes|in:villa,hotel',
-            'description'   => 'nullable|string',
-            'address'       => 'required|string',
-            'city'          => 'required|string|max:100',
-            'region'        => 'nullable|string|max:100',
-            'bedrooms'      => 'sometimes|integer|min:1',
-            'max_guests'    => 'sometimes|integer|min:1',
-            'featured'      => 'sometimes|boolean',
+            'description' => 'nullable|string',
+            'address' => 'required|string',
+            'city' => 'required|string|max:100',
+            'region' => 'nullable|string|max:100',
+            'bedrooms' => 'sometimes|integer|min:1',
+            'max_guests' => 'sometimes|integer|min:1',
+            'featured' => 'sometimes|boolean',
         ]);
+
+        // Suffix prevents slug collisions when two properties share a name.
         $data['slug'] = Str::slug($data['name']) . '-' . Str::lower(Str::random(4));
         $data['status'] = 'active';
         $data['verified_by_admin_id'] = $request->user()->id;
 
         $hotel = Hotel::create($data);
 
-        return response()->json(['success' => true, 'message' => 'Hotel ditambahkan.', 'data' => $hotel], 201);
+        return response()->json([
+            'success' => true,
+            'message' => 'Hotel ditambahkan.',
+            'data' => $hotel,
+        ], 201);
     }
 
     public function updateHotel(Request $request, int $id)
     {
         $hotel = Hotel::findOrFail($id);
+
         $data = $request->validate([
-            'name'          => 'sometimes|required|string|max:150',
+            'name' => 'sometimes|required|string|max:150',
             'property_type' => 'sometimes|in:villa,hotel',
-            'description'   => 'nullable|string',
-            'address'       => 'sometimes|required|string',
-            'city'          => 'sometimes|required|string|max:100',
-            'region'        => 'nullable|string|max:100',
-            'bedrooms'      => 'sometimes|integer|min:1',
-            'max_guests'    => 'sometimes|integer|min:1',
-            'featured'      => 'sometimes|boolean',
-            'status'        => 'sometimes|in:pending,active,inactive,rejected',
+            'description' => 'nullable|string',
+            'address' => 'sometimes|required|string',
+            'city' => 'sometimes|required|string|max:100',
+            'region' => 'nullable|string|max:100',
+            'bedrooms' => 'sometimes|integer|min:1',
+            'max_guests' => 'sometimes|integer|min:1',
+            'featured' => 'sometimes|boolean',
+            'status' => 'sometimes|in:pending,active,inactive,rejected',
         ]);
+
         $hotel->update($data);
 
-        return response()->json(['success' => true, 'message' => 'Hotel diperbarui.', 'data' => $hotel]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Hotel diperbarui.',
+            'data' => $hotel,
+        ]);
     }
 
     public function destroyHotel(int $id)
     {
         Hotel::findOrFail($id)->delete();
 
-        return response()->json(['success' => true, 'message' => 'Hotel dihapus.']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Hotel dihapus.',
+        ]);
     }
 
-    // 4. Kelola Kamar (Rooms)
     public function storeRoom(Request $request, int $hotelId)
     {
         Hotel::findOrFail($hotelId);
-        $data = $request->validate([
-            'room_name'  => 'required|string|max:100',
-            'room_type'  => 'required|string|max:50',
-            'base_price' => 'required|numeric|gt:0',
-            'capacity'   => 'required|integer|min:1',
-        ]);
-        $data['hotel_id'] = $hotelId;
 
-        return response()->json(['success' => true, 'message' => 'Kamar ditambahkan.', 'data' => Room::create($data)], 201);
+        $data = $request->validate([
+            'room_name' => 'required|string|max:100',
+            'room_type' => 'required|string|max:50',
+            'base_price' => 'required|numeric|gt:0',
+            'capacity' => 'required|integer|min:1',
+        ]);
+
+        $data['hotel_id'] = $hotelId;
+        $room = Room::create($data);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kamar ditambahkan.',
+            'data' => $room,
+        ], 201);
     }
 
     public function updateRoom(Request $request, int $id)
     {
         $room = Room::findOrFail($id);
+
         $data = $request->validate([
-            'room_name'  => 'sometimes|required|string|max:100',
-            'room_type'  => 'sometimes|required|string|max:50',
+            'room_name' => 'sometimes|required|string|max:100',
+            'room_type' => 'sometimes|required|string|max:50',
             'base_price' => 'sometimes|required|numeric|gt:0',
-            'capacity'   => 'sometimes|required|integer|min:1',
+            'capacity' => 'sometimes|required|integer|min:1',
         ]);
+
         $room->update($data);
 
-        return response()->json(['success' => true, 'message' => 'Kamar diperbarui.', 'data' => $room]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Kamar diperbarui.',
+            'data' => $room,
+        ]);
     }
 
     public function destroyRoom(int $id)
     {
         Room::findOrFail($id)->delete();
 
-        return response()->json(['success' => true, 'message' => 'Kamar dihapus.']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Kamar dihapus.',
+        ]);
     }
 }

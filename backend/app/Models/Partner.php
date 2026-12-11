@@ -6,7 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class Partner extends Model
 {
-    protected $fillable = ['user_id', 'company_name', 'verify_status', 'verified_by_admin_id'];
+    protected $fillable = [
+        'user_id',
+        'company_name',
+        'verify_status',
+        'verified_by_admin_id',
+    ];
 
     public function user()
     {
