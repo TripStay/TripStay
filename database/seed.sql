@@ -111,11 +111,11 @@ INSERT INTO `bookings` (`id`, `booking_code`, `customer_id`, `item_type`, `room_
 (4, 'TS-TR-261212-004', 1, 'wisata', NULL, 2, NULL, '2026-12-12', '2026-12-12', 4, 'Titik kumpul di gerbang utama Kawah Putih pukul 08:00 WIB.', 120000.00, 0.00, 10000.00, 130000.00, 'paid', NULL, '2026-12-01 09:20:00');
 
 -- 14. PAYMENTS
-INSERT INTO `payments` (`id`, `booking_id`, `payment_ref`, `amount`, `method`, `status`, `pay_date`) VALUES
-(1, 1, 'PAY-TS-261115-001', 2900000.00, 'QRIS', 'paid', '2026-11-15 10:35:00'),
-(2, 2, 'PAY-TS-261124-002', 2450000.00, 'Transfer Bank', 'paid', '2026-11-24 14:25:00'),
-(3, 3, 'PAY-TS-261125-003', 2000000.00, 'E-Wallet', 'refunded', '2026-11-25 09:05:00'),
-(4, 4, 'PAY-TS-261201-004', 130000.00, 'QRIS', 'paid', '2026-12-01 09:25:00');
+INSERT INTO `payments` (`id`, `booking_id`, `midtrans_order_id`, `midtrans_transaction_id`, `payment_ref`, `amount`, `method`, `payment_type`, `status`, `transaction_status`, `pay_date`, `payment_time`) VALUES
+(1, 1, 'TS-VL-261201-001', NULL, 'PAY-TS-261115-001', 2900000.00, 'QRIS', 'qris', 'paid', 'settlement', '2026-11-15 10:35:00', '2026-11-15 10:35:00'),
+(2, 2, 'TS-VL-261205-002', NULL, 'PAY-TS-261124-002', 2450000.00, 'Transfer Bank', 'bank_transfer', 'paid', 'settlement', '2026-11-24 14:25:00', '2026-11-24 14:25:00'),
+(3, 3, 'TS-VL-261210-003', NULL, 'PAY-TS-261125-003', 2000000.00, 'E-Wallet', 'gopay', 'refunded', 'refund', '2026-11-25 09:05:00', '2026-11-25 09:05:00'),
+(4, 4, 'TS-TR-261212-004', NULL, 'PAY-TS-261201-004', 130000.00, 'QRIS', 'qris', 'paid', 'settlement', '2026-12-01 09:25:00', '2026-12-01 09:25:00');
 
 -- 15. CANCELLATIONS (Untuk Booking #3)
 INSERT INTO `cancellations` (`id`, `booking_id`, `requested_by_customer_id`, `reason`, `refund_amt`, `status`, `approved_by_user_id`) VALUES
