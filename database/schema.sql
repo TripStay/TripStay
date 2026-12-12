@@ -316,16 +316,36 @@ CREATE TABLE `bookings` (
 CREATE TABLE `payments` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `booking_id` BIGINT UNSIGNED NOT NULL,
+  `midtrans_order_id` VARCHAR(100) DEFAULT NULL,
+  `midtrans_transaction_id` VARCHAR(100) DEFAULT NULL,
   `payment_ref` VARCHAR(80) DEFAULT NULL,
   `amount` DECIMAL(12, 2) NOT NULL,
-  `method` VARCHAR(50) NOT NULL COMMENT 'Contoh: Transfer Bank, E-Wallet, Kartu Kredit, QRIS',
+  `method` VARCHAR(50) DEFAULT NULL COMMENT 'Contoh: Transfer Bank, E-Wallet, Kartu Kredit, QRIS',
+  `payment_type` VARCHAR(50) DEFAULT NULL COMMENT 'Tipe pembayaran Midtrans: bank_transfer, qris, gopay, credit_card, dll',
   `status` ENUM('pending', 'paid', 'failed', 'refunded') NOT NULL DEFAULT 'pending',
+  `transaction_status` ENUM(
+    'pending',
+    'settlement',
+    'capture',
+    'expire',
+    'cancel',
+    'deny',
+    'refund',
+    'partial_refund'
+  ) NOT NULL DEFAULT 'pending' COMMENT 'Status transaksi resmi dari Midtrans',
+  `fraud_status` VARCHAR(30) DEFAULT NULL COMMENT 'Status FDS Midtrans (accept, challenge, deny)',
+  `snap_token` VARCHAR(255) DEFAULT NULL COMMENT 'Token Snap Midtrans untuk pembayaran',
   `pay_date` DATETIME DEFAULT NULL,
+  `payment_time` DATETIME DEFAULT NULL COMMENT 'Waktu transaksi/settlement dari Midtrans',
   `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_payments_booking_id` (`booking_id`),
+  UNIQUE KEY `uq_payments_midtrans_order_id` (`midtrans_order_id`),
+  UNIQUE KEY `uq_payments_midtrans_trx_id` (`midtrans_transaction_id`),
   UNIQUE KEY `uq_payments_ref` (`payment_ref`),
+  KEY `idx_payments_booking_id` (`booking_id`),
+  KEY `idx_payments_booking_trx_status` (`booking_id`, `transaction_status`),
+  KEY `idx_payments_trx_status` (`transaction_status`),
   CONSTRAINT `fk_payments_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`)
     ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
