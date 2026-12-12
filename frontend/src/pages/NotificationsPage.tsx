@@ -14,7 +14,7 @@ export const NotificationsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#D9381E]"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali
@@ -23,7 +23,7 @@ export const NotificationsPage: React.FC = () => {
           <button
             type="button"
             onClick={markAllNotificationsRead}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EA5B3C] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D9381E] hover:underline"
           >
             <CheckCheck className="w-4 h-4" />
             Tandai semua dibaca
@@ -47,19 +47,19 @@ export const NotificationsPage: React.FC = () => {
                 <span
                   className={`px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                     n.badge === 'PROMO'
-                      ? 'bg-[#F6D567] text-[#161616]'
+                      ? 'bg-[#F5D45F] text-[#161616]'
                       : n.badge === 'BOOKING'
-                      ? 'bg-[#FDF0EC] text-[#EA5B3C]'
+                      ? 'bg-[#FDF0EC] text-[#C22D15]'
                       : 'bg-[#EDF6FE] text-[#161616]'
                   }`}
                 >
                   {n.badge}
                 </span>
-                {!n.read && <span className="w-2.5 h-2.5 rounded-full bg-[#EA5B3C]" />}
+                {!n.read && <span className="w-2.5 h-2.5 rounded-full bg-[#D9381E]" />}
               </div>
               <h2 className="font-display text-lg font-bold text-[#161616]">{n.title}</h2>
-              <p className="text-sm text-[#666662] mt-1">{n.message}</p>
-              <p className="text-[11px] text-[#8C8C87] mt-2">{n.timeAgo}</p>
+              <p className="text-sm text-[#525252] mt-1">{n.message}</p>
+              <p className="text-[11px] text-[#525252] mt-2">{n.timeAgo}</p>
             </div>
           ))}
         </div>

@@ -1,74 +1,152 @@
-import React from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Check, Clock, AlertCircle, RefreshCw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Reservation } from '../types';
+import { api, ApiError } from '../services/api';
 import { formatIDR } from '../utils/format';
 
 export const PaymentSuccessPage: React.FC = () => {
   const { bookingId } = useParams<{ bookingId: string }>();
+  const [searchParams] = useSearchParams();
   const location = useLocation();
-  const { reservations } = useApp();
+  const { reservations, refreshData } = useApp();
 
+  const orderIdParam = searchParams.get('order_id') || bookingId || '';
   const stateRes = (location.state as { reservation?: Reservation } | null)?.reservation;
-  const reservation =
-    stateRes || reservations.find((r) => r.id === bookingId) || reservations[0];
+
+  const [reservation, setReservation] = useState<Reservation | undefined>(
+    stateRes ||
+      reservations.find((r) => r.id === bookingId || r.midtransOrderId === orderIdParam)
+  );
+  const [paymentStatus, setPaymentStatus] = useState<string>(
+    reservation?.paymentStatus || 'pending'
+  );
+  const [syncing, setSyncing] = useState<boolean>(Boolean(orderIdParam));
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  const syncNow = useCallback(async () => {
+    if (!orderIdParam) {
+      setSyncing(false);
+      return;
+    }
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      const res = await api.syncPayment(orderIdParam);
+      setReservation(res.reservation);
+      setPaymentStatus(res.payment?.status || res.reservation.paymentStatus || 'pending');
+      await refreshData();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setSyncError('Masuk kembali untuk melihat status pembayaran terbaru.');
+      } else if (err instanceof ApiError) {
+        setSyncError(err.message);
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }, [orderIdParam, refreshData]);
+
+  useEffect(() => {
+    syncNow();
+  }, [syncNow]);
+
+  const isPaid =
+    paymentStatus === 'paid' ||
+    reservation?.status === 'Dikonfirmasi' ||
+    reservation?.status === 'Selesai';
+  const isFailed = paymentStatus === 'failed' || reservation?.status === 'Dibatalkan';
 
   return (
-    <div className="min-h-[80vh] bg-[#FAF9F6] flex items-center justify-center px-4 pt-10 pb-24 md:py-12 relative overflow-hidden">
-      <div
-        className="hidden sm:block absolute top-14 right-14 w-36 h-36 rounded-full border-[18px] border-[#F6D567]/70 animate-float-a pointer-events-none"
-        aria-hidden="true"
-      />
-      <div
-        className="hidden sm:block absolute bottom-14 left-14 w-24 h-24 rounded-2xl bg-[#9ACBF4]/60 animate-float-b pointer-events-none"
-        aria-hidden="true"
-      />
-
-      <div className="w-full max-w-md bg-white border border-[#E5E4DE] rounded-3xl p-8 text-center shadow-editorial space-y-6 relative z-10 hero-stagger">
-        <div className="w-16 h-16 rounded-full bg-[#EA5B3C] text-white flex items-center justify-center mx-auto shadow-md">
-          <Check className="w-8 h-8 stroke-[2.8]" />
+    <div className="min-h-[80vh] bg-[#F5F2EC] flex items-center justify-center px-4 pt-10 pb-24 md:py-12">
+      <div className="w-full max-w-md bg-white border border-[#DDDDDD] rounded-3xl p-8 text-center shadow-editorial space-y-6 hero-stagger">
+        <div
+          className={`w-16 h-16 rounded-full text-white flex items-center justify-center mx-auto shadow-sm ${
+            isPaid ? 'bg-[#1B5E43]' : isFailed ? 'bg-[#9E2A2B]' : 'bg-[#171717]'
+          }`}
+        >
+          {isPaid ? (
+            <Check className="w-8 h-8 stroke-[2.5]" />
+          ) : isFailed ? (
+            <AlertCircle className="w-8 h-8" />
+          ) : (
+            <Clock className="w-8 h-8" />
+          )}
         </div>
 
         <div className="space-y-1.5">
-          <h1 className="font-display text-3xl font-bold text-[#161616]">
-            Pembayaran Berhasil!
+          <h1 className="font-display text-3xl font-bold text-[#171717]">
+            {syncing
+              ? 'Memverifikasi Pembayaran...'
+              : isPaid
+              ? 'Pembayaran Lunas & Dikonfirmasi'
+              : isFailed
+              ? 'Pembayaran Belum Berhasil'
+              : 'Menunggu Penyelesaian Pembayaran'}
           </h1>
-          <p className="text-sm text-[#666662]">Reservasi Anda telah dikonfirmasi.</p>
+          <p className="text-sm text-[#525252]">
+            {syncing
+              ? 'Sedang mengecek status transaksi langsung dari Midtrans Sandbox.'
+              : isPaid
+              ? 'Reservasi Anda telah tercatat di database dan E-Voucher siap digunakan.'
+              : isFailed
+              ? 'Transaksi dibatalkan atau melewati batas waktu pembayaran.'
+              : 'Jika Anda baru saja menyelesaikan pembayaran di Midtrans, tekan cek ulang status.'}
+          </p>
         </div>
 
+        {syncError && (
+          <div className="p-3 rounded-xl bg-[#FDF0EC] border border-[#D9381E]/30 text-xs font-medium text-[#9E2A2B]">
+            {syncError}
+          </div>
+        )}
+
         {reservation && (
-          <div className="p-5 rounded-2xl bg-[#FAF9F6] border border-[#E5E4DE] text-left space-y-3">
+          <div className="p-5 rounded-2xl bg-[#F5F2EC] border border-[#DDDDDD] text-left space-y-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-[#8C8C87]">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#525252]">
                 KODE BOOKING
               </p>
-              <p className="font-display text-2xl font-bold text-[#EA5B3C] mt-0.5">
+              <p className="font-mono text-2xl font-bold text-[#D9381E] mt-0.5">
                 {reservation.bookingCode}
               </p>
             </div>
-            <div className="pt-3 border-t border-[#E5E4DE] text-xs text-[#666662] space-y-1">
+            <div className="pt-3 border-t border-[#DDDDDD] text-xs text-[#525252] space-y-1.5">
               <p>
-                Pesanan: <strong className="text-[#161616]">{reservation.itemName}</strong>
+                Pesanan: <strong className="text-[#171717]">{reservation.itemName}</strong>
               </p>
               <p>
-                Total dibayar:{' '}
-                <strong className="text-[#161616]">{formatIDR(reservation.total)}</strong>
+                Total tagihan: <strong className="text-[#171717]">{formatIDR(reservation.total)}</strong>
+              </p>
+              <p>
+                Status reservasi: <strong className="text-[#171717]">{reservation.status}</strong>
               </p>
             </div>
           </div>
         )}
 
-        <div className="space-y-3 pt-1">
+        <div className="space-y-2.5 pt-1">
+          {!isPaid && orderIdParam && (
+            <button
+              type="button"
+              onClick={syncNow}
+              disabled={syncing}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#D9381E] hover:bg-[#B82D16] disabled:opacity-60 text-white font-semibold text-sm transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+              Cek Status Pembayaran
+            </button>
+          )}
           <Link
             to="/orders"
-            className="block w-full py-3.5 rounded-xl bg-[#161616] hover:bg-[#2c2c2c] text-white font-semibold text-sm transition-colors"
+            className="block w-full py-3.5 rounded-xl bg-[#171717] hover:bg-[#2c2c2c] text-white font-semibold text-sm transition-colors"
           >
-            Lihat Detail Pesanan
+            Lihat Riwayat Pesanan
           </Link>
           <Link
             to="/"
-            className="block w-full py-2.5 text-sm font-semibold text-[#EA5B3C] hover:underline"
+            className="block w-full py-2.5 text-sm font-semibold text-[#D9381E] hover:underline"
           >
             Kembali ke Beranda
           </Link>

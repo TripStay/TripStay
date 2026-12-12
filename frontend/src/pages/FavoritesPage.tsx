@@ -16,7 +16,7 @@ export const FavoritesPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#C22D15]">
               DAFTAR FAVORIT
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616] mt-1">
@@ -30,7 +30,7 @@ export const FavoritesPage: React.FC = () => {
 
         {totalCount === 0 ? (
           <div className="bg-white border border-[#E5E4DE] rounded-2xl p-12 text-center space-y-3">
-            <Heart className="w-10 h-10 text-[#EA5B3C] mx-auto" />
+            <Heart className="w-10 h-10 text-[#D9381E] mx-auto" />
             <h2 className="font-display text-2xl font-bold text-[#161616]">
               Belum ada tempat favorit
             </h2>

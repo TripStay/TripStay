@@ -23,21 +23,16 @@ export const WriteReviewPage: React.FC = () => {
   const [comment, setComment] = useState('');
   const [attachedSamplePhoto, setAttachedSamplePhoto] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!comment.trim()) {
       showToast('Ceritakan pengalamanmu terlebih dahulu.', 'error');
       return;
     }
-    addReview(
-      itemType,
-      item.id,
-      rating,
-      comment,
-      reservationId,
-      attachedSamplePhoto ? item.image : undefined
-    );
-    navigate(`/${itemType}/${item.id}`);
+    const ok = await addReview(itemType, item.id, rating, comment, reservationId);
+    if (ok) {
+      navigate(`/${itemType}/${item.id}`);
+    }
   };
 
   return (
@@ -46,7 +41,7 @@ export const WriteReviewPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#D9381E]"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali
@@ -62,12 +57,12 @@ export const WriteReviewPage: React.FC = () => {
           />
           <div className="space-y-1">
             <h2 className="font-display text-lg font-bold text-[#161616]">{item.name}</h2>
-            <p className="text-xs text-[#666662] inline-flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[#EA5B3C]" />
+            <p className="text-xs text-[#525252] inline-flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-[#D9381E]" />
               {item.location}
             </p>
             <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FEF8E2] text-xs font-bold">
-              ★ {item.rating}
+              ★ {item.rating > 0 ? item.rating.toFixed(1) : 'Baru'}
             </span>
           </div>
         </div>
@@ -95,14 +90,14 @@ export const WriteReviewPage: React.FC = () => {
                   >
                     <Star
                       className={`w-9 h-9 transition-colors ${
-                        active ? 'fill-[#F6D567] text-[#F6D567]' : 'text-[#E5E4DE]'
+                        active ? 'fill-[#F5D45F] text-[#F5D45F]' : 'text-[#E5E4DE]'
                       }`}
                     />
                   </button>
                 );
               })}
             </div>
-            <p className="text-xs text-[#8C8C87]">Ketuk bintang untuk memberi rating ({rating}/5)</p>
+            <p className="text-xs text-[#525252]">Ketuk bintang untuk memberi rating ({rating}/5)</p>
           </div>
 
           <div>
@@ -114,21 +109,21 @@ export const WriteReviewPage: React.FC = () => {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Apa yang paling kamu sukai? Kebersihan, lokasi, suasana, atau pelayanannya?"
-              className="w-full px-4 py-3 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] text-sm text-[#161616] placeholder:text-[#8C8C87] focus:outline-none focus:border-[#161616] focus:bg-white"
+              className="w-full px-4 py-3 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] text-sm text-[#161616] placeholder:text-[#737373] focus:border-[#161616] focus:bg-white"
             />
           </div>
 
           <div>
             <p className="text-sm font-bold text-[#161616] mb-2">
-              Tambahkan foto <span className="text-xs font-normal text-[#8C8C87]">(opsional)</span>
+              Tambahkan foto <span className="text-xs font-normal text-[#525252]">(opsional)</span>
             </p>
             <button
               type="button"
               onClick={() => setAttachedSamplePhoto((v) => !v)}
               className={`w-28 h-24 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-1.5 text-xs font-semibold transition-colors ${
                 attachedSamplePhoto
-                  ? 'border-[#EA5B3C] bg-[#FDF0EC] text-[#EA5B3C]'
-                  : 'border-[#E5E4DE] bg-[#FAF9F6] text-[#666662] hover:border-[#161616]'
+                  ? 'border-[#C22D15] bg-[#FDF0EC] text-[#C22D15]'
+                  : 'border-[#E5E4DE] bg-[#FAF9F6] text-[#525252] hover:border-[#161616]'
               }`}
             >
               <ImagePlus className="w-5 h-5" />

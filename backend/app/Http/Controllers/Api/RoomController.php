@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class RoomController extends Controller
 {
@@ -15,59 +14,50 @@ class RoomController extends Controller
         $query = Room::with('hotel');
 
         if ($request->filled('hotel_id')) {
-            $query->where('hotel_id', $request->hotel_id);
+            $query->where('hotel_id', (int) $request->query('hotel_id'));
         }
 
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if ($request->filled('room_type')) {
+            $query->where('room_type', $request->query('room_type'));
         }
 
         if ($request->filled('capacity')) {
-            $query->where('capacity', '>=', (int) $request->capacity);
+            $query->where('capacity', '>=', (int) $request->query('capacity'));
         }
 
         if ($request->filled('min_price')) {
-            $query->where('base_price', '>=', (float) $request->min_price);
+            $query->where('base_price', '>=', (float) $request->query('min_price'));
         }
 
         if ($request->filled('max_price')) {
-            $query->where('base_price', '<=', (float) $request->max_price);
+            $query->where('base_price', '<=', (float) $request->query('max_price'));
         }
 
-        // filter kamar yang kosong di rentang tanggal tertentu
         if ($request->filled('check_in') && $request->filled('check_out')) {
-            $checkIn = $request->check_in;
-            $checkOut = $request->check_out;
+            $checkIn = $request->query('check_in');
+            $checkOut = $request->query('check_out');
 
-            $query->where('status', 'available')
-                ->whereDoesntHave('bookings', function ($q) use ($checkIn, $checkOut) {
-                    $q->whereIn('status', ['pending', 'paid', 'confirmed', 'checked_in'])
-                        ->where('check_in', '<', $checkOut)
-                        ->where('check_out', '>', $checkIn);
-                });
+            $query->whereDoesntHave('bookings', function ($q) use ($checkIn, $checkOut) {
+                $q->whereIn('status', ['pending', 'paid', 'confirmed', 'checked_in'])
+                    ->where('check_in', '<', $checkOut)
+                    ->where('check_out', '>', $checkIn);
+            });
         }
-
-        $rooms = $query->orderBy('base_price', 'asc')->get();
 
         return response()->json([
             'success' => true,
-            'message' => 'Data kamar berhasil diambil',
-            'data' => $rooms,
+            'message' => 'Data unit kamar berhasil diambil.',
+            'data' => $query->orderBy('base_price')->get(),
         ]);
     }
 
-    public function show($id)
+    public function show(int $id)
     {
         $room = Room::with('hotel')->find($id);
-
         if (!$room) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kamar tidak ditemukan',
+                'message' => 'Unit kamar tidak ditemukan.',
             ], 404);
         }
 
@@ -77,136 +67,35 @@ class RoomController extends Controller
         ]);
     }
 
-    public function checkAvailability(Request $request, $id)
+    public function checkAvailability(Request $request, int $id)
     {
         $room = Room::with('hotel')->find($id);
-
         if (!$room) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kamar tidak ditemukan',
+                'message' => 'Unit kamar tidak ditemukan.',
             ], 404);
         }
 
-        $validator = Validator::make($request->all(), [
+        $data = $request->validate([
             'check_in' => 'required|date|after_or_equal:today',
             'check_out' => 'required|date|after:check_in',
         ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Format tanggal tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $available = $room->isAvailableForDates($request->check_in, $request->check_out);
-        $totalNights = Carbon::parse($request->check_in)->diffInDays(Carbon::parse($request->check_out));
+        $available = $room->isAvailableForDates($data['check_in'], $data['check_out']);
+        $totalNights = Carbon::parse($data['check_in'])->diffInDays(Carbon::parse($data['check_out']));
 
         return response()->json([
             'success' => true,
             'data' => [
                 'room_id' => $room->id,
                 'available' => $available,
-                'check_in' => $request->check_in,
-                'check_out' => $request->check_out,
+                'check_in' => $data['check_in'],
+                'check_out' => $data['check_out'],
                 'total_nights' => $totalNights,
                 'price_per_night' => (float) $room->base_price,
                 'estimated_total' => $totalNights * (float) $room->base_price,
             ],
-        ]);
-    }
-
-    public function store(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'hotel_id' => 'required|integer|exists:hotels,id',
-            'room_number' => 'required|string|max:30',
-            'name' => 'required|string|max:255',
-            'type' => 'required|string|max:50',
-            'description' => 'nullable|string',
-            'capacity' => 'required|integer|min:1',
-            'base_price' => 'required|numeric|min:0',
-            'status' => 'nullable|in:available,maintenance,unavailable',
-            'image_url' => 'nullable|url|max:255',
-            'facilities' => 'nullable|array',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data kamar tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $room = Room::create($validator->validated());
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Kamar berhasil ditambahkan',
-            'data' => $room->load('hotel'),
-        ], 201);
-    }
-
-    public function update(Request $request, $id)
-    {
-        $room = Room::find($id);
-
-        if (!$room) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kamar tidak ditemukan',
-            ], 404);
-        }
-
-        $validator = Validator::make($request->all(), [
-            'hotel_id' => 'sometimes|required|integer|exists:hotels,id',
-            'room_number' => 'sometimes|required|string|max:30',
-            'name' => 'sometimes|required|string|max:255',
-            'type' => 'sometimes|required|string|max:50',
-            'description' => 'nullable|string',
-            'capacity' => 'sometimes|required|integer|min:1',
-            'base_price' => 'sometimes|required|numeric|min:0',
-            'status' => 'nullable|in:available,maintenance,unavailable',
-            'image_url' => 'nullable|url|max:255',
-            'facilities' => 'nullable|array',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Input update kamar tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $room->update($validator->validated());
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Data kamar berhasil diupdate',
-            'data' => $room->load('hotel'),
-        ]);
-    }
-
-    public function destroy($id)
-    {
-        $room = Room::find($id);
-
-        if (!$room) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kamar tidak ditemukan',
-            ], 404);
-        }
-
-        $room->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Kamar berhasil dihapus',
         ]);
     }
 }

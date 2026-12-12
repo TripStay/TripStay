@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { AdminLayout } from '../../components/AdminLayout';
 import { useApp } from '../../context/AppContext';
@@ -13,7 +13,16 @@ export const AdminPromosPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [discountType, setDiscountType] = useState<'percent' | 'fixed'>('percent');
   const [discountValue, setDiscountValue] = useState('20');
-  const [validUntil, setValidUntil] = useState('31 Des 2026');
+  const [validUntilDate, setValidUntilDate] = useState('2026-12-31');
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalOpen]);
 
   const openAdd = () => {
     setEditing(null);
@@ -21,7 +30,7 @@ export const AdminPromosPage: React.FC = () => {
     setTitle('');
     setDiscountType('percent');
     setDiscountValue('20');
-    setValidUntil('31 Des 2026');
+    setValidUntilDate('2026-12-31');
     setModalOpen(true);
   };
 
@@ -31,31 +40,32 @@ export const AdminPromosPage: React.FC = () => {
     setTitle(p.title);
     setDiscountType(p.discountType);
     setDiscountValue(String(p.discountValue));
-    setValidUntil(p.validUntil);
+    setValidUntilDate(p.validUntilRaw || '2026-12-31');
     setModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!code.trim() || !title.trim()) return;
     const valNum = Math.max(1, Number(discountValue) || 10);
     const subtitle =
       discountType === 'percent'
-        ? `Diskon ${valNum}%`
-        : `Potongan Rp${valNum.toLocaleString('id-ID')}`;
+        ? `Potongan ${valNum}% untuk reservasi pilihan.`
+        : `Potongan Rp${valNum.toLocaleString('id-ID')} untuk reservasi pilihan.`;
 
     if (editing) {
-      updatePromo({
+      await updatePromo({
         ...editing,
         code: code.trim().toUpperCase(),
         title: title.trim(),
         subtitle,
         discountType,
         discountValue: valNum,
-        validUntil,
+        validUntilRaw: validUntilDate,
+        validUntil: validUntilDate,
       });
     } else {
-      addPromo({
+      await addPromo({
         code: code.trim().toUpperCase(),
         title: title.trim(),
         subtitle,
@@ -63,12 +73,13 @@ export const AdminPromosPage: React.FC = () => {
         discountValue: valNum,
         maxDiscount: discountType === 'percent' ? 250000 : undefined,
         minTransaction: 250000,
-        validUntil,
+        validUntilRaw: validUntilDate,
+        validUntil: validUntilDate,
         status: 'Aktif',
         badgeLabel: 'PROMO SPESIAL',
         terms: [
-          'Berlaku untuk seluruh villa dan wisata Trip&Stay',
-          `Berlaku hingga ${validUntil}`,
+          'Berlaku untuk seluruh villa dan wisata TripStay',
+          `Berlaku hingga ${validUntilDate}`,
         ],
       });
     }
@@ -77,145 +88,186 @@ export const AdminPromosPage: React.FC = () => {
 
   return (
     <AdminLayout
-      title="Kelola Promo"
-      subtitle="Buat, edit, nonaktifkan, atau hapus kode promo dan voucher."
+      title="Kelola Promo &amp; Voucher"
+      subtitle="Buat, edit, nonaktifkan, atau hapus kode voucher yang terhubung ke checkout."
       action={
         <button
           type="button"
           onClick={openAdd}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#EA5B3C] hover:bg-[#D64A2B] text-white text-xs font-bold uppercase tracking-wider"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#D9381E] hover:bg-[#B82D16] text-white text-xs font-bold uppercase tracking-wider"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4" aria-hidden="true" />
           Buat Promo
         </button>
       }
     >
-      <div className="space-y-4">
-        {promos.map((p) => (
-          <div
-            key={p.id}
-            className="bg-white border border-[#E5E4DE] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+      {promos.length === 0 ? (
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-10 text-center space-y-3">
+          <p className="font-display text-lg font-bold text-[#171717]">Belum ada voucher</p>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="px-4 py-2.5 rounded-xl bg-[#D9381E] text-white text-xs font-semibold"
           >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <h2 className="font-display text-xl font-bold text-[#EA5B3C]">{p.code}</h2>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                    p.status === 'Aktif'
-                      ? 'bg-[#FEF8E2] text-[#161616]'
-                      : 'bg-[#F4F2EC] text-[#8C8C87]'
-                  }`}
-                >
-                  {p.status}
-                </span>
+            Buat Promo Pertama
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {promos.map((p) => (
+            <div
+              key={p.id}
+              className="bg-white border border-[#DDDDDD] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2.5">
+                  <h2 className="font-mono text-xl font-bold text-[#D9381E]">{p.code}</h2>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                      p.status === 'Aktif'
+                        ? 'bg-[#F5D45F] text-[#171717]'
+                        : 'bg-[#F5F2EC] text-[#525252]'
+                    }`}
+                  >
+                    {p.status}
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-[#171717]">{p.title}</p>
+                <p className="text-xs text-[#525252]">
+                  {p.subtitle} &bull; Berlaku s.d. {p.validUntil}
+                </p>
               </div>
-              <p className="text-sm font-semibold text-[#161616]">{p.subtitle}</p>
-              <p className="text-xs text-[#666662]">Berlaku s.d. {p.validUntil}</p>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => openEdit(p)}
-                className="text-[#161616] hover:text-[#EA5B3C]"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => togglePromoStatus(p.id)}
-                className="text-[#666662] hover:text-[#161616]"
-              >
-                {p.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
-              </button>
-              <button
-                type="button"
-                onClick={() => deletePromo(p.id)}
-                className="text-[#EA5B3C] hover:underline"
-              >
-                Hapus
-              </button>
+              <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => openEdit(p)}
+                  className="text-[#171717] hover:text-[#D9381E]"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => togglePromoStatus(p.id)}
+                  className="text-[#525252] hover:text-[#171717]"
+                >
+                  {p.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deletePromo(p.id)}
+                  className="text-[#D9381E] hover:underline"
+                >
+                  Hapus
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#161616]/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#171717]/50 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editing ? 'Edit Promo' : 'Buat Promo Baru'}
+        >
           <form
             onSubmit={handleSubmit}
-            className="bg-white rounded-3xl border border-[#E5E4DE] max-w-md w-full p-6 space-y-4 shadow-editorial-hover"
+            className="bg-white rounded-3xl border border-[#DDDDDD] max-w-md w-full p-6 space-y-4 shadow-editorial-hover"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-xl font-bold">
+              <h3 className="font-display text-xl font-bold text-[#171717]">
                 {editing ? 'Edit Promo' : 'Buat Promo Baru'}
               </h3>
-              <button type="button" onClick={() => setModalOpen(false)}>
-                <X className="w-4 h-4" />
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Tutup modal promo"
+                className="p-1.5 rounded-lg hover:bg-[#F5F2EC]"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Kode Promo</label>
+              <label htmlFor="promo-code" className="block text-xs font-semibold mb-1 text-[#171717]">
+                Kode Promo
+              </label>
               <input
+                id="promo-code"
                 type="text"
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 placeholder="LIBURSERU20"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] text-sm uppercase font-bold"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] text-sm uppercase font-bold"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Judul Promo</label>
+              <label htmlFor="promo-title" className="block text-xs font-semibold mb-1 text-[#171717]">
+                Judul Promo
+              </label>
               <input
+                id="promo-title"
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Diskon liburan panjang"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] text-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Tipe</label>
+                <label htmlFor="promo-type" className="block text-xs font-semibold mb-1 text-[#171717]">
+                  Tipe
+                </label>
                 <select
+                  id="promo-type"
                   value={discountType}
                   onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] text-sm bg-white"
                 >
                   <option value="percent">Persentase (%)</option>
                   <option value="fixed">Nominal (Rp)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Nilai Diskon</label>
+                <label htmlFor="promo-val" className="block text-xs font-semibold mb-1 text-[#171717]">
+                  Nilai Diskon
+                </label>
                 <input
+                  id="promo-val"
                   type="number"
                   required
                   value={discountValue}
                   onChange={(e) => setDiscountValue(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Berlaku Hingga</label>
+              <label htmlFor="promo-until" className="block text-xs font-semibold mb-1 text-[#171717]">
+                Berlaku Hingga
+              </label>
               <input
-                type="text"
-                value={validUntil}
-                onChange={(e) => setValidUntil(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] text-sm"
+                id="promo-until"
+                type="date"
+                required
+                value={validUntilDate}
+                onChange={(e) => setValidUntilDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] text-sm"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-[#161616] text-white text-sm font-semibold"
+              className="w-full py-3.5 rounded-xl bg-[#171717] hover:bg-[#2c2c2c] text-white text-sm font-semibold"
             >
               Simpan Promo
             </button>

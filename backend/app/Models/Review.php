@@ -14,13 +14,15 @@ class Review extends Model
     protected $fillable = [
         'booking_id',
         'customer_id',
-        'hotel_id',
         'rating',
         'comment',
+        'reply_comment',
+        'reply_date',
     ];
 
     protected $casts = [
         'rating' => 'integer',
+        'reply_date' => 'datetime',
     ];
 
     public function booking()
@@ -31,10 +33,5 @@ class Review extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
-    }
-
-    public function hotel()
-    {
-        return $this->belongsTo(Hotel::class);
     }
 }

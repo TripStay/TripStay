@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AvailabilityCalendar } from '../components/AvailabilityCalendar';
-import { formatIDR } from '../utils/format';
+import { formatIDR, getDefaultDateOffset } from '../utils/format';
 
 export const VillaDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -31,10 +31,24 @@ export const VillaDetailPage: React.FC = () => {
   } = useApp();
 
   const villa = villas.find((v) => v.id === id) || villas[0];
-  const [activePhoto, setActivePhoto] = useState(villa.image);
-  const [checkIn, setCheckIn] = useState('2026-11-22');
-  const [checkOut, setCheckOut] = useState('2026-11-24');
+  const [activePhoto, setActivePhoto] = useState(villa?.image || '/images/villa-sunset.jpg');
+  const [checkIn, setCheckIn] = useState(getDefaultDateOffset(1));
+  const [checkOut, setCheckOut] = useState(getDefaultDateOffset(3));
   const [guests, setGuests] = useState(2);
+
+  React.useEffect(() => {
+    if (villa?.image) {
+      setActivePhoto(villa.image);
+    }
+  }, [villa?.id, villa?.image]);
+
+  if (!villa) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <p className="text-sm font-semibold text-[#525252]">Memuat detail villa...</p>
+      </div>
+    );
+  }
 
   const villaReviews = reviews.filter((r) => r.itemId === villa.id);
   const favorited = isFavorite('villa', villa.id);
@@ -60,11 +74,11 @@ export const VillaDetailPage: React.FC = () => {
 
   const getFacilityIcon = (label: string) => {
     const lower = label.toLowerCase();
-    if (lower.includes('wi-fi') || lower.includes('wifi')) return <Wifi className="w-4 h-4 text-[#EA5B3C]" />;
-    if (lower.includes('kamar')) return <BedDouble className="w-4 h-4 text-[#EA5B3C]" />;
-    if (lower.includes('ac') || lower.includes('perapian')) return <Wind className="w-4 h-4 text-[#EA5B3C]" />;
-    if (lower.includes('parkir')) return <Car className="w-4 h-4 text-[#EA5B3C]" />;
-    return <Check className="w-4 h-4 text-[#EA5B3C]" />;
+    if (lower.includes('wi-fi') || lower.includes('wifi')) return <Wifi className="w-4 h-4 text-[#D9381E]" />;
+    if (lower.includes('kamar')) return <BedDouble className="w-4 h-4 text-[#D9381E]" />;
+    if (lower.includes('ac') || lower.includes('perapian')) return <Wind className="w-4 h-4 text-[#D9381E]" />;
+    if (lower.includes('parkir')) return <Car className="w-4 h-4 text-[#D9381E]" />;
+    return <Check className="w-4 h-4 text-[#D9381E]" />;
   };
 
   return (
@@ -75,7 +89,7 @@ export const VillaDetailPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C] transition-colors"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#D9381E] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali
@@ -95,11 +109,11 @@ export const VillaDetailPage: React.FC = () => {
               onClick={() => toggleFavorite('villa', villa.id, villa.name)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
                 favorited
-                  ? 'bg-[#FDF0EC] border-[#EA5B3C] text-[#EA5B3C]'
+                  ? 'bg-[#FDF0EC] border-[#C22D15] text-[#C22D15]'
                   : 'bg-white border-[#E5E4DE] text-[#161616] hover:border-[#161616]'
               }`}
             >
-              <Heart className={`w-4 h-4 ${favorited ? 'fill-[#EA5B3C]' : ''}`} />
+              <Heart className={`w-4 h-4 ${favorited ? 'fill-[#C22D15]' : ''}`} />
               {favorited ? 'Tersimpan' : 'Simpan'}
             </button>
           </div>
@@ -122,7 +136,7 @@ export const VillaDetailPage: React.FC = () => {
                 onClick={() => setActivePhoto(img)}
                 className={`rounded-2xl overflow-hidden border-2 aspect-[16/10] lg:aspect-auto lg:h-full transition-all ${
                   activePhoto === img
-                    ? 'border-[#EA5B3C] shadow-sm'
+                    ? 'border-[#D9381E] shadow-sm'
                     : 'border-transparent opacity-80 hover:opacity-100'
                 }`}
               >
@@ -154,14 +168,14 @@ export const VillaDetailPage: React.FC = () => {
                   {villa.name}
                 </h1>
                 <p className="inline-flex items-center gap-1.5 text-sm text-[#666662] mt-2">
-                  <MapPin className="w-4 h-4 text-[#EA5B3C]" />
+                  <MapPin className="w-4 h-4 text-[#D9381E]" />
                   {villa.location} &bull; Maks. {villa.maxGuests} Tamu &bull; {villa.bedrooms} Kamar Tidur
                 </p>
               </div>
 
               <div className="pt-4 border-t border-[#E5E4DE]">
                 <h2 className="font-display text-xl font-bold text-[#161616] mb-2">Deskripsi</h2>
-                <p className="text-sm sm:text-base text-[#666662] leading-relaxed">
+                <p className="text-sm sm:text-base text-[#525252] leading-relaxed">
                   {villa.description}
                 </p>
               </div>
@@ -186,7 +200,7 @@ export const VillaDetailPage: React.FC = () => {
             <div className="space-y-3" id="kalender">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#C22D15]">
                     KALENDER KETERSEDIAAN
                   </p>
                   <h2 className="font-display text-2xl font-bold text-[#161616]">
@@ -245,7 +259,7 @@ export const VillaDetailPage: React.FC = () => {
                           </div>
                         </div>
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF8E2] text-xs font-bold text-[#161616]">
-                          <Star className="w-3.5 h-3.5 fill-[#F6D567] text-[#F6D567]" />
+                          <Star className="w-3.5 h-3.5 fill-[#F5D45F] text-[#F5D45F]" />
                           {rev.rating}.0
                         </span>
                       </div>
@@ -275,32 +289,32 @@ export const VillaDetailPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C8C87]">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#525252]">
                     CHECK-IN
                   </span>
                   <input
                     type="date"
                     value={checkIn}
                     onChange={(e) => setCheckIn(e.target.value)}
-                    className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5 focus:outline-none"
+                    className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5"
                   />
                 </label>
                 <label className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C8C87]">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#525252]">
                     CHECK-OUT
                   </span>
                   <input
                     type="date"
                     value={checkOut}
                     onChange={(e) => setCheckOut(e.target.value)}
-                    className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5 focus:outline-none"
+                    className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5"
                   />
                 </label>
               </div>
 
               <div className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-medium text-[#161616]">
-                  <Users className="w-4 h-4 text-[#EA5B3C]" />
+                  <Users className="w-4 h-4 text-[#D9381E]" />
                   <span>Jumlah Tamu</span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -325,12 +339,12 @@ export const VillaDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleReserve}
-                className="w-full py-4 rounded-xl bg-[#EA5B3C] hover:bg-[#D64A2B] active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition-all"
+                className="w-full py-4 rounded-xl bg-[#D9381E] hover:bg-[#B82C16] active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition-all"
               >
                 Pesan Sekarang
               </button>
 
-              <p className="text-center text-xs text-[#8C8C87]">
+              <p className="text-center text-xs text-[#525252]">
                 Konfirmasi instan &bull; Dapat memakai kode promo di halaman Checkout
               </p>
             </div>

@@ -17,7 +17,7 @@ export const PromosPage: React.FC = () => {
     <div className="bg-[#FAF9F6] min-h-screen pb-24 md:pb-16 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[#C22D15]">
             PENAWARAN SPESIAL
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616] mt-1">
@@ -28,11 +28,11 @@ export const PromosPage: React.FC = () => {
         {/* Hero Promo Banner */}
         <div className="relative rounded-3xl bg-[#161616] text-white p-7 sm:p-10 overflow-hidden shadow-editorial">
           <div
-            className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#EA5B3C]"
+            className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#D9381E]"
             aria-hidden="true"
           />
           <div
-            className="absolute right-20 -bottom-12 w-28 h-28 rounded-2xl bg-[#F6D567] rotate-12"
+            className="absolute right-20 -bottom-12 w-28 h-28 rounded-2xl bg-[#F5D45F] rotate-12"
             aria-hidden="true"
           />
           <div className="relative z-10 max-w-lg space-y-3">
@@ -48,7 +48,7 @@ export const PromosPage: React.FC = () => {
             <button
               type="button"
               onClick={() => activePromos[0] && claimVoucher(activePromos[0].code)}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-[#F6D567] text-[#161616] text-xs font-bold uppercase tracking-wider hover:brightness-95 transition-all"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#F5D45F] text-[#161616] text-xs font-bold uppercase tracking-wider hover:brightness-95 transition-all"
             >
               Klaim Sekarang
             </button>
@@ -66,12 +66,12 @@ export const PromosPage: React.FC = () => {
                       {promo.badgeLabel}
                     </span>
                     <div className="flex items-center gap-3">
-                      <h3 className="font-display text-2xl font-bold text-[#EA5B3C]">
+                      <h3 className="font-display text-2xl font-bold text-[#D9381E]">
                         {promo.code}
                       </h3>
                     </div>
                     <p className="text-sm font-medium text-[#161616]">{promo.subtitle}</p>
-                    <p className="text-xs text-[#8C8C87]">Berlaku hingga: {promo.validUntil}</p>
+                    <p className="text-xs text-[#525252]">Berlaku hingga: {promo.validUntil}</p>
                   </div>
 
                   <div className="flex items-center gap-2.5">
@@ -118,14 +118,14 @@ export const PromoDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#D9381E]"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali ke Promo
         </button>
 
         {/* Banner matching Screen 16 */}
-        <div className="rounded-3xl bg-[#F6D567] text-[#161616] p-8 text-center space-y-3 shadow-editorial">
+        <div className="rounded-3xl bg-[#F5D45F] text-[#161616] p-8 text-center space-y-3 shadow-editorial">
           <p className="font-display text-4xl sm:text-5xl font-bold">
             {promo.discountType === 'percent'
               ? `HEMAT ${promo.discountValue}%`
@@ -148,14 +148,14 @@ export const PromoDetailPage: React.FC = () => {
           <div>
             <p className="text-xs font-semibold text-[#666662] mb-2">Kode Promo</p>
             <div className="flex items-center justify-between px-4 py-3.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
-              <span className="font-display text-xl font-bold text-[#EA5B3C]">{promo.code}</span>
+              <span className="font-display text-xl font-bold text-[#C22D15]">{promo.code}</span>
               <button
                 type="button"
                 onClick={() => {
                   navigator.clipboard?.writeText(promo.code).catch(() => {});
                   showToast(`Kode ${promo.code} disalin!`);
                 }}
-                className="text-xs font-bold text-[#161616] hover:text-[#EA5B3C]"
+                className="text-xs font-bold text-[#161616] hover:text-[#D9381E]"
               >
                 Salin
               </button>
@@ -166,10 +166,10 @@ export const PromoDetailPage: React.FC = () => {
             <h2 className="font-display text-lg font-bold text-[#161616]">
               Syarat &amp; Ketentuan
             </h2>
-            <ul className="space-y-2 text-sm text-[#666662]">
+            <ul className="space-y-2 text-sm text-[#525252]">
               {promo.terms.map((t, i) => (
                 <li key={i} className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-[#EA5B3C] mt-0.5 shrink-0" />
+                  <Check className="w-4 h-4 text-[#D9381E] mt-0.5 shrink-0" />
                   <span>{t}</span>
                 </li>
               ))}

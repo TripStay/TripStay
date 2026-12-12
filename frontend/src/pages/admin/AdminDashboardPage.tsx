@@ -1,132 +1,432 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Plus, Download } from 'lucide-react';
 import { AdminLayout } from '../../components/AdminLayout';
 import { useApp } from '../../context/AppContext';
+import { BookingStatus } from '../../types';
 import { formatDateRange, formatIDR } from '../../utils/format';
 
-const MONTHLY_STATS = [
-  { month: 'Jun', count: 42 },
-  { month: 'Jul', count: 58 },
-  { month: 'Agu', count: 64 },
-  { month: 'Sep', count: 51 },
-  { month: 'Okt', count: 76 },
-  { month: 'Nov', count: 94 },
-];
+const STATUS_OPTIONS: BookingStatus[] = ['Dikonfirmasi', 'Menunggu', 'Selesai', 'Dibatalkan'];
 
 export const AdminDashboardPage: React.FC = () => {
-  const { villas, wisataList, reservations, users } = useApp();
+  const {
+    villas,
+    wisataList,
+    reservations,
+    promos,
+    reviews,
+    adminDashboard,
+    isLoading,
+    error,
+    refreshData,
+    updateReservationStatus,
+    showToast,
+  } = useApp();
 
-  const kpis = [
-    { label: 'Total Villa', value: villas.length, accent: 'bg-[#F6D567]' },
-    { label: 'Total Wisata', value: wisataList.length, accent: 'bg-[#9ACBF4]' },
-    { label: 'Reservasi', value: reservations.length, accent: 'bg-[#EA5B3C] text-white' },
-    { label: 'Pengguna', value: users.length, accent: 'bg-[#161616] text-white' },
-  ];
+  const totalRevenue =
+    adminDashboard?.total_revenue ??
+    reservations.filter((r) => r.status !== 'Dibatalkan').reduce((acc, r) => acc + r.total, 0);
 
-  const maxCount = Math.max(...MONTHLY_STATS.map((m) => m.count));
+  const activeReservations =
+    adminDashboard?.active_reservations ??
+    reservations.filter((r) => r.status === 'Dikonfirmasi' || r.status === 'Menunggu').length;
+
+  const avgRating = adminDashboard?.average_rating ?? 0;
+  const reviewCount = adminDashboard?.review_count ?? reviews.length;
+
+  const monthlySeries = adminDashboard?.monthly_series ?? [];
+  const maxBookings = Math.max(1, ...monthlySeries.map((m) => m.bookings));
+  const propertyPerf = adminDashboard?.property_performance ?? [];
+  const occupancy = adminDashboard?.occupancy_calendar;
+
+  const handleExportCsv = () => {
+    if (reservations.length === 0) {
+      showToast('Belum ada data reservasi untuk diekspor.', 'info');
+      return;
+    }
+    const header = 'Kode Booking,Tamu,Item,Check-In,Check-Out,Total,Status\n';
+    const rows = reservations
+      .map(
+        (r) =>
+          `${r.bookingCode},"${r.userName}","${r.itemName}",${r.checkIn},${r.checkOut},${r.total},${r.status}`
+      )
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `laporan-tripstay-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Laporan CSV berhasil diunduh.');
+  };
+
+  if (isLoading && !adminDashboard) {
+    return (
+      <AdminLayout
+        title="Ringkasan Operasional"
+        subtitle="Memuat metrik database, jadwal okupansi, dan transaksi terbaru."
+      >
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-10 text-center space-y-2">
+          <p className="text-sm font-semibold text-[#171717]">Mengambil data dari server...</p>
+          <p className="text-xs text-[#525252]">Menghubungkan ke MySQL melalui api.tripstay.me.</p>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout
-      title="Dashboard Admin"
-      subtitle="Ringkasan aktivitas penginapan, destinasi wisata, dan reservasi terkini."
+      title="Ringkasan Operasional"
+      subtitle="Data real-time properti villa, destinasi wisata, reservasi, dan pendapatan tercatat."
       action={
-        <Link
-          to="/admin/reports"
-          className="inline-flex items-center px-4 py-2.5 rounded-xl bg-[#161616] text-white text-xs font-semibold hover:bg-[#2c2c2c]"
-        >
-          Lihat Laporan Lengkap &rarr;
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/admin/villas"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] bg-white text-xs font-semibold text-[#171717] hover:bg-[#F5F2EC]"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            Tambah Villa
+          </Link>
+          <Link
+            to="/admin/wisata"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] bg-white text-xs font-semibold text-[#171717] hover:bg-[#F5F2EC]"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            Tambah Wisata
+          </Link>
+          <Link
+            to="/admin/promos"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] bg-white text-xs font-semibold text-[#171717] hover:bg-[#F5F2EC]"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            Buat Voucher
+          </Link>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#171717] text-white text-xs font-semibold hover:bg-[#2c2c2c]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#F5D45F]" aria-hidden="true" />
+            Ekspor CSV
+          </button>
+        </div>
       }
     >
-      {/* Ringkasan Aktivitas */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((kpi) => (
-          <div
-            key={kpi.label}
-            className="bg-white border border-[#E5E4DE] rounded-2xl p-5 space-y-2 shadow-sm"
-          >
-            <span
-              className={`inline-block w-7 h-1.5 rounded-full ${kpi.accent.split(' ')[0]}`}
-            />
-            <p className="font-display text-3xl font-bold text-[#161616]">{kpi.value}</p>
-            <p className="text-xs font-medium text-[#666662]">{kpi.label}</p>
-          </div>
-        ))}
+      {/* 4 Real KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5 space-y-1.5 shadow-sm">
+          <span className="inline-block w-8 h-1.5 rounded-full bg-[#D9381E]" />
+          <p className="text-xs font-semibold text-[#525252]">Total Pendapatan Lunas</p>
+          <p className="font-display text-2xl font-bold text-[#171717]">{formatIDR(totalRevenue)}</p>
+        </div>
+
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5 space-y-1.5 shadow-sm">
+          <span className="inline-block w-8 h-1.5 rounded-full bg-[#F5D45F]" />
+          <p className="text-xs font-semibold text-[#525252]">Reservasi Aktif</p>
+          <p className="font-display text-3xl font-bold text-[#171717]">{activeReservations}</p>
+        </div>
+
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5 space-y-1.5 shadow-sm">
+          <span className="inline-block w-8 h-1.5 rounded-full bg-[#A8D9FB]" />
+          <p className="text-xs font-semibold text-[#525252]">Properti Villa &amp; Wisata</p>
+          <p className="font-display text-3xl font-bold text-[#171717]">
+            {(adminDashboard?.total_villas ?? villas.length) +
+              (adminDashboard?.total_wisata ?? wisataList.length)}
+          </p>
+        </div>
+
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5 space-y-1.5 shadow-sm">
+          <span className="inline-block w-8 h-1.5 rounded-full bg-[#171717]" />
+          <p className="text-xs font-semibold text-[#525252]">Rata-rata Ulasan ({reviewCount})</p>
+          <p className="font-display text-3xl font-bold text-[#171717]">
+            {avgRating > 0 ? `${avgRating.toFixed(1)} / 5` : 'Belum ada'}
+          </p>
+        </div>
       </div>
 
-      {/* Statistik Reservasi SVG Chart */}
-      <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Trend + Property Performance */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-white border border-[#DDDDDD] rounded-2xl p-6 shadow-sm space-y-4">
           <div>
-            <h2 className="font-display text-xl font-bold text-[#161616]">
-              Statistik Reservasi
+            <h2 className="font-display text-xl font-bold text-[#171717]">
+              Berapa banyak reservasi tercatat dalam 6 bulan terakhir?
             </h2>
-            <p className="text-xs text-[#666662]">Volume pemesanan 6 bulan terakhir</p>
+            <p className="text-xs text-[#525252]">
+              Dihitung langsung dari tabel bookings &amp; payments MySQL
+            </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[#FEF8E2] text-[11px] font-bold text-[#161616]">
-            +23% vs bulan lalu
-          </span>
+
+          {monthlySeries.length === 0 ? (
+            <div className="p-6 rounded-xl bg-[#F5F2EC] text-center space-y-2">
+              <p className="text-sm font-medium text-[#171717]">Belum ada seri data bulanan.</p>
+              {error && (
+                <button
+                  type="button"
+                  onClick={() => refreshData()}
+                  className="text-xs font-semibold text-[#D9381E] underline"
+                >
+                  Muat ulang data
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-6 gap-3 items-end h-48 pt-4">
+              {monthlySeries.map((item) => {
+                const pct = Math.max(8, Math.round((item.bookings / maxBookings) * 100));
+                return (
+                  <div
+                    key={item.month}
+                    className="flex flex-col items-center gap-2 h-full justify-end"
+                  >
+                    <span className="text-xs font-bold text-[#171717]">{item.bookings}</span>
+                    <div className="w-full max-w-[44px] bg-[#F5F2EC] rounded-t-xl overflow-hidden flex items-end h-32 border border-[#DDDDDD]">
+                      <div
+                        style={{ height: `${pct}%` }}
+                        className="w-full bg-[#D9381E] rounded-t-xl transition-all duration-300"
+                        title={`${item.month}: ${item.bookings} reservasi, ${formatIDR(item.revenue)}`}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold text-[#525252]">
+                      {item.short_month}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-6 gap-3 items-end h-44 pt-4">
-          {MONTHLY_STATS.map((item) => {
-            const pct = Math.round((item.count / maxCount) * 100);
-            return (
-              <div key={item.month} className="flex flex-col items-center gap-2 h-full justify-end">
-                <span className="text-[11px] font-bold text-[#161616]">{item.count}</span>
-                <div className="w-full max-w-[44px] bg-[#F4F2EC] rounded-t-xl overflow-hidden flex items-end h-28">
-                  <div
-                    style={{ height: `${pct}%` }}
-                    className="w-full bg-[#EA5B3C] rounded-t-xl transition-all duration-500"
-                  />
-                </div>
-                <span className="text-xs font-semibold text-[#666662]">{item.month}</span>
-              </div>
-            );
-          })}
+        <div className="lg:col-span-5 bg-white border border-[#DDDDDD] rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-bold text-[#171717]">Performa Properti</h2>
+            <Link to="/admin/villas" className="text-xs font-semibold text-[#D9381E] hover:underline">
+              Kelola villa
+            </Link>
+          </div>
+
+          {propertyPerf.length === 0 ? (
+            <p className="text-sm text-[#525252]">Belum ada data properti.</p>
+          ) : (
+            <div className="space-y-4">
+              {propertyPerf.map((prop, idx) => {
+                const maxProp = Math.max(1, propertyPerf[0]?.bookings_count || 1);
+                const barPct = Math.max(10, Math.round((prop.bookings_count / maxProp) * 100));
+                return (
+                  <div key={prop.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold text-[#171717]">
+                        0{idx + 1} {prop.name}
+                      </span>
+                      <span className="text-xs font-bold text-[#171717]">
+                        {prop.bookings_count} pesanan
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-[#525252]">
+                      <span>{prop.city}</span>
+                      <span>{formatIDR(prop.revenue)}</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-[#F5F2EC] overflow-hidden">
+                      <div
+                        style={{ width: `${barPct}%` }}
+                        className="h-full rounded-full bg-[#171717]"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Pesanan Terbaru */}
-      <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-sm space-y-4">
+      {/* Real Occupancy Calendar Widget (from Figma admin-page) */}
+      {occupancy && occupancy.rows.length > 0 && (
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#171717]">
+                Kalender Okupansi 7 Hari ke Depan
+              </h2>
+              <p className="text-xs text-[#525252]">
+                Status kamar harian langsung dari reservasi aktif di database
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-[#525252]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-[#171717] inline-block" /> Terisi
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-[#F5F2EC] border border-[#DDDDDD] inline-block" /> Tersedia
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr className="border-b border-[#DDDDDD] text-xs font-bold text-[#525252]">
+                  <th className="py-2 pr-4">Properti Villa</th>
+                  {occupancy.days.map((d) => (
+                    <th key={d} className="py-2 px-1.5 text-center font-mono">
+                      {d.slice(5)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E4DE] text-xs">
+                {occupancy.rows.map((row) => (
+                  <tr key={row.hotel_id}>
+                    <td className="py-2.5 pr-4 font-semibold text-[#171717]">{row.hotel_name}</td>
+                    {row.slots.map((slot) => (
+                      <td key={slot.date} className="py-2 px-1.5 text-center">
+                        <span
+                          title={
+                            slot.occupied
+                              ? `${slot.booking_code} (${slot.status})`
+                              : `${slot.date}: Tersedia`
+                          }
+                          className={`inline-block w-full py-1.5 rounded-md font-semibold ${
+                            slot.occupied
+                              ? 'bg-[#171717] text-white'
+                              : 'bg-[#F5F2EC] text-[#525252] border border-[#DDDDDD]'
+                          }`}
+                        >
+                          {slot.occupied ? 'Terisi' : 'Kosong'}
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Recent Reservations Table + Quick Status Action */}
+      <div className="bg-white border border-[#DDDDDD] rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-[#161616]">Pesanan Terbaru</h2>
+          <h2 className="font-display text-xl font-bold text-[#171717]">Reservasi Terbaru</h2>
           <Link
             to="/admin/reservations"
-            className="text-xs font-semibold text-[#EA5B3C] hover:underline"
+            className="text-xs font-semibold text-[#D9381E] hover:underline"
           >
-            Kelola semua &rarr;
+            Lihat semua reservasi
           </Link>
         </div>
 
-        <div className="space-y-3">
-          {reservations.slice(0, 4).map((res) => (
-            <div
-              key={res.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E4DE]"
-            >
-              <div className="flex items-center gap-3.5">
-                <img
-                  src={res.itemImage}
-                  alt={res.itemName}
-                  className="w-16 h-16 rounded-xl object-cover shrink-0"
-                />
-                <div>
-                  <p className="font-display text-base font-bold text-[#161616]">{res.itemName}</p>
-                  <p className="text-xs text-[#666662]">
-                    {res.userName} &bull; {formatDateRange(res.checkIn, res.checkOut)}
-                  </p>
-                </div>
-              </div>
+        {reservations.length === 0 ? (
+          <div className="p-8 rounded-xl bg-[#F5F2EC] text-center space-y-2">
+            <p className="text-sm font-semibold text-[#171717]">Belum ada reservasi masuk.</p>
+            <p className="text-xs text-[#525252]">
+              Pesanan baru dari halaman checkout akan langsung muncul di tabel ini.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr className="border-b border-[#DDDDDD] text-xs font-bold text-[#525252]">
+                  <th className="py-2.5 pr-3">Kode</th>
+                  <th className="py-2.5 px-3">Tamu &amp; Item</th>
+                  <th className="py-2.5 px-3">Tanggal</th>
+                  <th className="py-2.5 px-3">Total</th>
+                  <th className="py-2.5 pl-3 text-right">Ubah Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E4DE] text-sm">
+                {reservations.slice(0, 6).map((res) => (
+                  <tr key={res.id}>
+                    <td className="py-3 pr-3 font-mono text-xs font-bold text-[#D9381E]">
+                      {res.bookingCode}
+                    </td>
+                    <td className="py-3 px-3">
+                      <p className="font-semibold text-[#171717]">{res.userName}</p>
+                      <p className="text-xs text-[#525252]">{res.itemName}</p>
+                    </td>
+                    <td className="py-3 px-3 text-xs text-[#525252]">
+                      {formatDateRange(res.checkIn, res.checkOut)}
+                    </td>
+                    <td className="py-3 px-3 font-bold text-[#171717]">{formatIDR(res.total)}</td>
+                    <td className="py-3 pl-3 text-right">
+                      <select
+                        value={res.status}
+                        onChange={(e) =>
+                          updateReservationStatus(res.id, e.target.value as BookingStatus)
+                        }
+                        aria-label={`Status reservasi ${res.bookingCode}`}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#DDDDDD] bg-[#F5F2EC] text-xs font-semibold text-[#171717]"
+                      >
+                        {STATUS_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-3">
-                <span className="text-sm font-bold text-[#161616]">{formatIDR(res.total)}</span>
-                <span className="px-3 py-1 rounded-full bg-[#FEF8E2] text-[11px] font-bold text-[#161616]">
-                  {res.status}
-                </span>
-              </div>
+      {/* Bottom Row: Active Promos + Recent Reviews */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-bold text-[#171717]">Voucher Aktif</h2>
+            <Link to="/admin/promos" className="text-xs font-semibold text-[#D9381E] hover:underline">
+              Kelola voucher
+            </Link>
+          </div>
+          {promos.filter((p) => p.status === 'Aktif').length === 0 ? (
+            <p className="text-sm text-[#525252]">Belum ada promo aktif.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {promos
+                .filter((p) => p.status === 'Aktif')
+                .slice(0, 4)
+                .map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-3.5 rounded-xl bg-[#F5F2EC] border border-[#DDDDDD] flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <p className="font-mono text-sm font-bold text-[#171717]">{p.code}</p>
+                      <p className="text-xs text-[#525252]">{p.title}</p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-md bg-[#F5D45F] text-[#171717] text-xs font-bold shrink-0">
+                      s.d. {p.validUntil}
+                    </span>
+                  </div>
+                ))}
             </div>
-          ))}
+          )}
+        </div>
+
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="font-display text-xl font-bold text-[#171717]">Ulasan Tamu Terbaru</h2>
+          {reviews.length === 0 ? (
+            <p className="text-sm text-[#525252]">Belum ada ulasan masuk dari tamu.</p>
+          ) : (
+            <div className="space-y-3">
+              {reviews.slice(0, 4).map((rev) => (
+                <div
+                  key={rev.id}
+                  className="p-3.5 rounded-xl bg-[#F5F2EC] border border-[#DDDDDD] space-y-1"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[#171717]">{rev.userName}</span>
+                    <span className="font-bold text-[#9A5B13]">★ {rev.rating}/5</span>
+                  </div>
+                  <p className="text-xs text-[#525252]">{rev.comment}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </AdminLayout>

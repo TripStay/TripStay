@@ -2,194 +2,223 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
 use App\Models\Hotel;
+use App\Models\Payment;
 use App\Models\Room;
 use App\Models\User;
-use App\Models\Voucher;
+use App\Models\WisataDestination;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class TripStayApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_auth_register_login_profile_and_logout()
+    public function test_auth_register_login_invalid_and_logout()
     {
         $register = $this->postJson('/api/v1/auth/register', [
-            'name'                  => 'Siti Rahma',
-            'email'                 => 'siti@example.com',
-            'password'              => 'secret123',
+            'name' => 'Siti Rahma',
+            'email' => 'siti.test@tripstay.test',
+            'password' => 'secret123',
             'password_confirmation' => 'secret123',
-            'phone'                 => '08123456789',
+            'phone' => '081234567890',
         ]);
 
         $register->assertStatus(201)
             ->assertJsonPath('success', true)
-            ->assertJsonStructure([
-                'data' => ['user', 'customer', 'token', 'token_type'],
-            ]);
+            ->assertJsonPath('data.role', 'Customer')
+            ->assertJsonStructure(['data' => ['user', 'token', 'token_type']]);
 
         $token = $register->json('data.token');
 
         $this->withHeader('Authorization', 'Bearer ' . $token)
             ->getJson('/api/v1/auth/me')
             ->assertStatus(200)
-            ->assertJsonPath('data.email', 'siti@example.com');
+            ->assertJsonPath('data.user.email', 'siti.test@tripstay.test');
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->putJson('/api/v1/auth/profile', [
-                'name'    => 'Siti Rahmawati',
-                'address' => 'Bandung',
-            ])
-            ->assertStatus(200)
-            ->assertJsonPath('data.name', 'Siti Rahmawati')
-            ->assertJsonPath('data.customer.address', 'Bandung');
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'siti.test@tripstay.test',
+            'password' => 'wrong-pass',
+        ])->assertStatus(401);
 
         $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/v1/auth/logout')
             ->assertStatus(200);
 
         $this->postJson('/api/v1/auth/login', [
-            'email'    => 'siti@example.com',
+            'email' => 'siti.test@tripstay.test',
             'password' => 'secret123',
-        ])->assertStatus(200)
-          ->assertJsonPath('success', true);
+        ])->assertStatus(200);
     }
 
-    public function test_seeder_and_public_catalog_endpoints()
+    public function test_public_catalog_villas_wisata_and_voucher_validation()
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->getJson('/api/v1/hotels?city=Bali')
+        $this->getJson('/api/v1/villas')
             ->assertStatus(200)
-            ->assertJsonCount(1, 'data');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Villa Sunset View');
 
-        $room = Room::first();
-
-        $this->getJson('/api/v1/rooms/' . $room->id . '/availability?check_in=' . now()->addDays(2)->toDateString() . '&check_out=' . now()->addDays(4)->toDateString())
+        $this->getJson('/api/v1/wisata')
             ->assertStatus(200)
-            ->assertJsonPath('data.available', true)
-            ->assertJsonPath('data.total_nights', 2);
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Pantai Dreamland');
 
         $this->postJson('/api/v1/vouchers/validate', [
-            'code'     => 'TRIPSTAY10',
-            'subtotal' => 1000000,
+            'code' => 'WEEKEND10',
+            'subtotal' => 2000000,
         ])->assertStatus(200)
-          ->assertJsonPath('data.discount_amount', 100000)
-          ->assertJsonPath('data.final_total', 900000);
+            ->assertJsonPath('data.discount_amount', 200000);
     }
 
-    public function test_full_booking_voucher_payment_conflict_and_review_flow()
+    public function test_booking_overlap_midtrans_snap_and_webhook_signature()
     {
         $this->seed(DatabaseSeeder::class);
+        config([
+            'services.midtrans.server_key' => 'SB-Mid-server-TEST-KEY',
+            'services.midtrans.is_production' => false,
+            'services.midtrans.override_notification_url' => 'https://api.tripstay.me/api/v1/payments/midtrans/notification',
+            'services.midtrans.finish_redirect_url' => 'https://tripstay.me/payment-success',
+        ]);
 
-        $customerUser = User::where('email', 'budi@tripstay.com')->first();
-        $token = $customerUser->createToken('test')->plainTextToken;
+        $customer = User::where('email', 'naufal@tripstay.test')->first();
+        $token = $customer->createToken('test')->plainTextToken;
+        $room = Room::first();
+        $wisata = WisataDestination::first();
 
-        $room = Room::where('room_number', '101')->first();
         $checkIn = now()->addDays(5)->toDateString();
         $checkOut = now()->addDays(7)->toDateString();
 
-        $bookingRes = $this->withHeader('Authorization', 'Bearer ' . $token)
+        // Valid villa booking with voucher
+        $villaBooking = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/v1/bookings', [
-                'room_id'      => $room->id,
-                'voucher_code' => 'TRIPSTAY10',
-                'check_in'     => $checkIn,
-                'check_out'    => $checkOut,
+                'item_type' => 'villa',
+                'room_id' => $room->id,
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                'guests' => 3,
+                'voucher_code' => 'WEEKEND10',
             ]);
 
-        $bookingRes->assertStatus(201)
-            ->assertJsonPath('data.discount_amount', 170000)
-            ->assertJsonPath('data.total_price', 1530000)
-            ->assertJsonPath('data.status', 'pending');
+        // 2 nights * 1.5M = 3.0M; 10% capped at 250k; +25k fee = 2,775,000
+        $villaBooking->assertStatus(201)
+            ->assertJsonPath('data.total_price', 2775000);
 
-        $bookingId = $bookingRes->json('data.id');
-        $this->assertNotEmpty($bookingRes->json('data.booking_code'));
-        $this->assertEquals(1, Voucher::where('code', 'TRIPSTAY10')->value('used_count'));
+        $bookingId = $villaBooking->json('data.id');
 
+        // Overlapping booking must be rejected with 422
         $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/v1/bookings', [
-                'room_id'   => $room->id,
-                'check_in'  => now()->addDays(6)->toDateString(),
-                'check_out' => now()->addDays(8)->toDateString(),
-            ])->assertStatus(409);
-
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/v1/payments/pay', [
-                'booking_id' => $bookingId,
-                'method'     => 'transfer_bca',
-                'amount'     => 100000,
+                'item_type' => 'villa',
+                'room_id' => $room->id,
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                'guests' => 2,
             ])->assertStatus(422);
 
+        // Valid wisata booking
         $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/v1/payments/pay', [
-                'booking_id' => $bookingId,
-                'method'     => 'transfer_bca',
-                'amount'     => 1530000,
+            ->postJson('/api/v1/bookings', [
+                'item_type' => 'wisata',
+                'wisata_id' => $wisata->id,
+                'check_in' => $checkIn,
+                'guests' => 4,
             ])->assertStatus(201)
-              ->assertJsonPath('data.booking.status', 'paid');
+            ->assertJsonPath('data.total_price', 110000);
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v1/payments/' . $bookingId)
-            ->assertStatus(200)
-            ->assertJsonPath('data.status', 'paid');
+        // Mock Midtrans Snap API
+        Http::fake([
+            'app.sandbox.midtrans.com/*' => Http::response([
+                'token' => 'snap-tok-123',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/snap-tok-123',
+            ], 201),
+        ]);
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/v1/reviews', [
+        $snapRes = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/payments/snap', [
                 'booking_id' => $bookingId,
-                'rating'     => 5,
-                'comment'    => 'Kamar bersih dan nyaman sekali!',
-            ])->assertStatus(201)
-              ->assertJsonPath('data.rating', 5);
+                'method' => 'Midtrans Snap',
+            ]);
 
-        $this->assertEquals(5.0, Hotel::find($room->hotel_id)->rating);
+        $snapRes->assertStatus(201)
+            ->assertJsonPath('data.snap_token', 'snap-tok-123');
+
+        $orderId = $snapRes->json('data.midtrans_order_id');
+        $grossRaw = '2775000.00';
+        $statusCode = '200';
+
+        // Reject invalid signature
+        $this->postJson('/api/v1/payments/midtrans/notification', [
+            'order_id' => $orderId,
+            'status_code' => $statusCode,
+            'gross_amount' => $grossRaw,
+            'transaction_status' => 'settlement',
+            'signature_key' => 'invalid-signature',
+        ])->assertStatus(403);
+
+        // Accept valid SHA-512 signature and confirm booking
+        $sig = hash('sha512', $orderId . $statusCode . $grossRaw . 'SB-Mid-server-TEST-KEY');
+        $this->postJson('/api/v1/payments/midtrans/notification', [
+            'order_id' => $orderId,
+            'transaction_id' => 'mid-trx-001',
+            'status_code' => $statusCode,
+            'gross_amount' => $grossRaw,
+            'payment_type' => 'qris',
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'signature_key' => $sig,
+        ])->assertStatus(200)
+            ->assertJsonPath('data.payment_status', 'paid')
+            ->assertJsonPath('data.booking_status', 'confirmed');
+
+        // Monotonic guard: late expire must NOT downgrade paid payment
+        $this->postJson('/api/v1/payments/midtrans/notification', [
+            'order_id' => $orderId,
+            'status_code' => '202',
+            'gross_amount' => $grossRaw,
+            'transaction_status' => 'expire',
+            'signature_key' => hash('sha512', $orderId . '202' . $grossRaw . 'SB-Mid-server-TEST-KEY'),
+        ])->assertStatus(200)
+            ->assertJsonPath('data.payment_status', 'paid');
     }
 
-    public function test_booking_cancellation_and_admin_authorization()
+    public function test_customer_is_forbidden_from_admin_endpoints()
     {
         $this->seed(DatabaseSeeder::class);
 
-        $customerUser = User::where('email', 'budi@tripstay.com')->first();
-        $adminUser = User::where('email', 'admin@tripstay.com')->first();
-        $room = Room::where('room_number', '102')->first();
+        $customer = User::where('email', 'naufal@tripstay.test')->first();
+        $custToken = $customer->createToken('cust')->plainTextToken;
 
-        $this->actingAs($customerUser, 'sanctum')
-            ->postJson('/api/v1/hotels', [
-                'name'    => 'Hotel Ilegal',
-                'city'    => 'Jakarta',
-                'address' => 'Jl. Test',
-            ])->assertStatus(403);
+        $this->withHeader('Authorization', 'Bearer ' . $custToken)
+            ->getJson('/api/v1/admin/dashboard')
+            ->assertStatus(403);
+    }
 
-        $this->actingAs($adminUser, 'sanctum')
-            ->postJson('/api/v1/hotels', [
-                'name'    => 'TripStay Bandung',
-                'city'    => 'Bandung',
-                'address' => 'Jl. Dago No. 1',
-            ])->assertStatus(201);
+    public function test_admin_rbac_dashboard_and_crud()
+    {
+        $this->seed(DatabaseSeeder::class);
 
-        $bookingRes = $this->actingAs($customerUser, 'sanctum')
-            ->postJson('/api/v1/bookings', [
-                'room_id'      => $room->id,
-                'voucher_code' => 'HEMAT50K',
-                'check_in'     => now()->addDays(10)->toDateString(),
-                'check_out'    => now()->addDays(12)->toDateString(),
-            ])->assertStatus(201);
+        $admin = User::where('email', 'admin@tripstay.test')->first();
+        $adminToken = $admin->createToken('adm')->plainTextToken;
 
-        $bookingId = $bookingRes->json('data.id');
-        $this->assertEquals(1, Voucher::where('code', 'HEMAT50K')->value('used_count'));
-
-        $this->actingAs($customerUser, 'sanctum')
-            ->patchJson('/api/v1/bookings/' . $bookingId . '/cancel')
+        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+            ->getJson('/api/v1/admin/dashboard')
             ->assertStatus(200)
-            ->assertJsonPath('data.status', 'cancelled');
+            ->assertJsonPath('data.total_villas', 1)
+            ->assertJsonPath('data.total_wisata', 1)
+            ->assertJsonPath('data.total_revenue', 2775000);
 
-        $this->assertEquals(0, Voucher::where('code', 'HEMAT50K')->value('used_count'));
-
-        $this->actingAs($adminUser, 'sanctum')
-            ->patchJson('/api/v1/bookings/' . $bookingId . '/status', [
-                'status' => 'completed',
-            ])->assertStatus(200)
-              ->assertJsonPath('data.status', 'completed');
+        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+            ->postJson('/api/v1/admin/wisata', [
+                'name' => 'Curug Leuwi Hejo',
+                'location' => 'Sentul, Bogor',
+                'region' => 'Jawa Barat',
+                'ticket_price' => 35000,
+                'open_hours' => '07.00 - 16.00 WIB',
+            ])->assertStatus(201);
     }
 }

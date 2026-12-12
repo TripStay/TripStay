@@ -24,18 +24,18 @@ export const VouchersPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#D9381E]"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali
         </button>
 
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[#C22D15]">
             DOMPET PROMO
           </p>
           <h1 className="font-display text-3xl font-bold text-[#161616] mt-1">Voucher Saya</h1>
-          <p className="text-sm text-[#666662] mt-1">Voucher yang kamu miliki siap dipakai saat checkout.</p>
+          <p className="text-sm text-[#525252] mt-1">Voucher yang kamu miliki siap dipakai saat checkout.</p>
         </div>
 
         <div className="space-y-4">
@@ -45,7 +45,7 @@ export const VouchersPage: React.FC = () => {
               className="bg-white border border-[#E5E4DE] rounded-2xl overflow-hidden flex flex-col sm:flex-row shadow-sm"
             >
               <div className="sm:w-32 bg-[#F4F2EC] flex flex-col items-center justify-center p-5 border-b sm:border-b-0 sm:border-r border-dashed border-[#E5E4DE]">
-                <span className="font-display text-3xl font-bold text-[#EA5B3C]">%</span>
+                <span className="font-display text-3xl font-bold text-[#C22D15]">%</span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#161616] mt-1">
                   VOUCHER
                 </span>
@@ -53,13 +53,13 @@ export const VouchersPage: React.FC = () => {
               <div className="p-5 flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h2 className="font-display text-xl font-bold text-[#161616]">{voucher.code}</h2>
-                  <p className="text-sm text-[#666662]">{voucher.subtitle}</p>
-                  <p className="text-xs text-[#8C8C87]">Berlaku: {voucher.validUntil}</p>
+                  <p className="text-sm text-[#525252]">{voucher.subtitle}</p>
+                  <p className="text-xs text-[#525252]">Berlaku: {voucher.validUntil}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleUse(voucher.code)}
-                  className="px-5 py-2.5 rounded-xl bg-[#161616] hover:bg-[#EA5B3C] text-white text-xs font-bold transition-colors"
+                  className="px-5 py-2.5 rounded-xl bg-[#161616] hover:bg-[#D9381E] text-white text-xs font-bold transition-colors"
                 >
                   Gunakan
                 </button>

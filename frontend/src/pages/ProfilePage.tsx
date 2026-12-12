@@ -54,9 +54,9 @@ export const ProfilePage: React.FC = () => {
     );
   }
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile(name, email, phone);
+    await updateProfile(name, email, phone);
     setEditOpen(false);
   };
 
@@ -98,7 +98,7 @@ export const ProfilePage: React.FC = () => {
                   setPhone(currentUser.phone);
                   setEditOpen(true);
                 }}
-                className="mt-1.5 text-xs font-bold text-[#EA5B3C] hover:underline"
+                className="mt-1.5 text-xs font-bold text-[#D9381E] hover:underline"
               >
                 Edit Profil &rsaquo;
               </button>
@@ -121,18 +121,18 @@ export const ProfilePage: React.FC = () => {
                 className="flex items-center justify-between p-4 rounded-2xl bg-white border border-[#E5E4DE] hover:border-[#161616] transition-colors group"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#F4F2EC] flex items-center justify-center text-[#161616] group-hover:bg-[#EA5B3C] group-hover:text-white transition-colors">
+                  <div className="w-9 h-9 rounded-xl bg-[#F4F2EC] flex items-center justify-center text-[#161616] group-hover:bg-[#D9381E] group-hover:text-white transition-colors">
                     <Icon className="w-4 h-4" />
                   </div>
                   <span className="text-sm font-semibold text-[#161616]">{item.label}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   {item.badge && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#EA5B3C] text-white text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#D9381E] text-white text-[11px] font-bold">
                       {item.badge}
                     </span>
                   )}
-                  <ChevronRight className="w-4 h-4 text-[#8C8C87]" />
+                  <ChevronRight className="w-4 h-4 text-[#525252]" />
                 </div>
               </Link>
             );
@@ -149,16 +149,16 @@ export const ProfilePage: React.FC = () => {
               </div>
               <span className="text-sm font-semibold text-[#161616]">Pengaturan Akun</span>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#8C8C87]" />
+            <ChevronRight className="w-4 h-4 text-[#525252]" />
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               navigate('/login');
             }}
-            className="w-full flex items-center justify-between p-4 rounded-2xl bg-white border border-[#E5E4DE] hover:border-[#EA5B3C] text-[#EA5B3C] transition-colors"
+            className="w-full flex items-center justify-between p-4 rounded-2xl bg-white border border-[#E5E4DE] hover:border-[#D9381E] text-[#D9381E] transition-colors"
           >
             <div className="flex items-center gap-3.5">
               <div className="w-9 h-9 rounded-xl bg-[#FDF0EC] flex items-center justify-center">
@@ -240,7 +240,7 @@ export const ProfilePage: React.FC = () => {
                 type="checkbox"
                 checked={notifEnabled}
                 onChange={(e) => setNotifEnabled(e.target.checked)}
-                className="w-4 h-4 accent-[#EA5B3C]"
+                className="w-4 h-4 accent-[#D9381E]"
               />
             </label>
             <button

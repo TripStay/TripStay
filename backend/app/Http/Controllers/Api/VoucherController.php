@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Voucher;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class VoucherController extends Controller
 {
@@ -13,16 +12,15 @@ class VoucherController extends Controller
     {
         $query = Voucher::query();
 
-        // default cuma tampilkan voucher yang aktif
         if (!$request->boolean('all')) {
-            $query->where('is_active', true);
+            $query->where('status', 'active');
         }
 
-        $vouchers = $query->orderBy('id', 'desc')->get();
+        $vouchers = $query->orderByDesc('id')->get();
 
         return response()->json([
             'success' => true,
-            'message' => 'Data voucher berhasil diambil',
+            'message' => 'Data voucher berhasil diambil.',
             'data' => $vouchers,
         ]);
     }
@@ -30,11 +28,10 @@ class VoucherController extends Controller
     public function show($id)
     {
         $voucher = Voucher::find($id);
-
         if (!$voucher) {
             return response()->json([
                 'success' => false,
-                'message' => 'Voucher tidak ditemukan',
+                'message' => 'Voucher tidak ditemukan.',
             ], 404);
         }
 
@@ -46,32 +43,23 @@ class VoucherController extends Controller
 
     public function validateCode(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $data = $request->validate([
             'code' => 'required|string',
             'subtotal' => 'required|numeric|min:0',
         ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Input kode voucher tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $code = strtoupper(trim($request->code));
+        $code = strtoupper(trim($data['code']));
         $voucher = Voucher::where('code', $code)->first();
 
         if (!$voucher) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kode voucher tidak ditemukan',
+                'message' => 'Kode voucher tidak ditemukan.',
             ], 404);
         }
 
-        $subtotal = (float) $request->subtotal;
+        $subtotal = (float) $data['subtotal'];
         $error = $voucher->validateUsage($subtotal);
-
         if ($error) {
             return response()->json([
                 'success' => false,
@@ -79,12 +67,11 @@ class VoucherController extends Controller
             ], 422);
         }
 
-        // hitung potongan diskon
         $discount = $voucher->calculateDiscount($subtotal);
 
         return response()->json([
             'success' => true,
-            'message' => 'Voucher bisa digunakan',
+            'message' => 'Voucher dapat digunakan.',
             'data' => [
                 'voucher' => $voucher,
                 'subtotal' => $subtotal,
@@ -96,72 +83,50 @@ class VoucherController extends Controller
 
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $data = $request->validate([
             'code' => 'required|string|max:50|unique:vouchers,code',
-            'name' => 'required|string|max:255',
-            'discount_type' => 'required|in:percentage,fixed',
-            'discount_value' => 'required|numeric|min:0',
-            'min_transaction' => 'nullable|numeric|min:0',
+            'title' => 'required|string|max:150',
+            'subtitle' => 'nullable|string|max:255',
+            'discount_type' => 'required|in:fixed,percent',
+            'discount' => 'required|numeric|min:0',
             'max_discount' => 'nullable|numeric|min:0',
-            'quota' => 'nullable|integer|min:1',
-            'valid_from' => 'nullable|date',
-            'valid_until' => 'nullable|date|after_or_equal:valid_from',
-            'is_active' => 'nullable|boolean',
+            'min_booking' => 'nullable|numeric|min:0',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'status' => 'sometimes|in:active,draft,inactive',
         ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data voucher tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $data = $validator->validated();
         $data['code'] = strtoupper(trim($data['code']));
+        $data['min_booking'] = $data['min_booking'] ?? 0;
+        $data['status'] = $data['status'] ?? 'active';
+        $data['created_by_id'] = $request->user()->id;
 
         $voucher = Voucher::create($data);
 
         return response()->json([
             'success' => true,
-            'message' => 'Voucher berhasil dibuat',
+            'message' => 'Voucher berhasil dibuat.',
             'data' => $voucher,
         ], 201);
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, int $id)
     {
-        $voucher = Voucher::find($id);
+        $voucher = Voucher::findOrFail($id);
 
-        if (!$voucher) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Voucher tidak ditemukan',
-            ], 404);
-        }
-
-        $validator = Validator::make($request->all(), [
+        $data = $request->validate([
             'code' => 'sometimes|required|string|max:50|unique:vouchers,code,' . $voucher->id,
-            'name' => 'sometimes|required|string|max:255',
-            'discount_type' => 'sometimes|required|in:percentage,fixed',
-            'discount_value' => 'sometimes|required|numeric|min:0',
-            'min_transaction' => 'nullable|numeric|min:0',
+            'title' => 'sometimes|required|string|max:150',
+            'subtitle' => 'nullable|string|max:255',
+            'discount_type' => 'sometimes|required|in:fixed,percent',
+            'discount' => 'sometimes|required|numeric|min:0',
             'max_discount' => 'nullable|numeric|min:0',
-            'quota' => 'nullable|integer|min:1',
-            'valid_from' => 'nullable|date',
-            'valid_until' => 'nullable|date',
-            'is_active' => 'nullable|boolean',
+            'min_booking' => 'nullable|numeric|min:0',
+            'start_date' => 'sometimes|date',
+            'end_date' => 'sometimes|date',
+            'status' => 'sometimes|in:active,draft,inactive',
         ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Input update voucher tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $data = $validator->validated();
         if (isset($data['code'])) {
             $data['code'] = strtoupper(trim($data['code']));
         }
@@ -170,27 +135,18 @@ class VoucherController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Voucher berhasil diupdate',
-            'data' => $voucher,
+            'message' => 'Voucher berhasil diperbarui.',
+            'data' => $voucher->fresh(),
         ]);
     }
 
-    public function destroy($id)
+    public function destroy(int $id)
     {
-        $voucher = Voucher::find($id);
-
-        if (!$voucher) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Voucher tidak ditemukan',
-            ], 404);
-        }
-
-        $voucher->delete();
+        Voucher::findOrFail($id)->delete();
 
         return response()->json([
             'success' => true,
-            'message' => 'Voucher berhasil dihapus',
+            'message' => 'Voucher berhasil dihapus.',
         ]);
     }
 }

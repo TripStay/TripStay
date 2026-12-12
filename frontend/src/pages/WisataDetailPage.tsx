@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatIDR } from '../utils/format';
+import { formatIDR, getDefaultDateOffset } from '../utils/format';
 
 export const WisataDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -20,7 +20,7 @@ export const WisataDetailPage: React.FC = () => {
   const { wisataList, reviews, isFavorite, toggleFavorite, setBookingDraft, showToast } = useApp();
 
   const wisata = wisataList.find((w) => w.id === id) || wisataList[0];
-  const [visitDate, setVisitDate] = useState('2026-12-10');
+  const [visitDate, setVisitDate] = useState(() => getDefaultDateOffset(1));
   const [guests, setGuests] = useState(2);
 
   const wisataReviews = reviews.filter((r) => r.itemId === wisata.id);
@@ -45,7 +45,7 @@ export const WisataDetailPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#D9381E]"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali
@@ -68,11 +68,11 @@ export const WisataDetailPage: React.FC = () => {
               onClick={() => toggleFavorite('wisata', wisata.id, wisata.name)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold ${
                 favorited
-                  ? 'bg-[#FDF0EC] border-[#EA5B3C] text-[#EA5B3C]'
+                  ? 'bg-[#FDF0EC] border-[#C22D15] text-[#C22D15]'
                   : 'bg-white border-[#E5E4DE] text-[#161616]'
               }`}
             >
-              <Heart className={`w-4 h-4 ${favorited ? 'fill-[#EA5B3C]' : ''}`} />
+              <Heart className={`w-4 h-4 ${favorited ? 'fill-[#C22D15]' : ''}`} />
               {favorited ? 'Tersimpan' : 'Simpan'}
             </button>
           </div>
@@ -142,7 +142,7 @@ export const WisataDetailPage: React.FC = () => {
                       key={f}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#E5E4DE] text-xs font-medium text-[#161616]"
                     >
-                      <Check className="w-3.5 h-3.5 text-[#EA5B3C]" />
+                      <Check className="w-3.5 h-3.5 text-[#D9381E]" />
                       {f}
                     </span>
                   ))}
@@ -155,7 +155,7 @@ export const WisataDetailPage: React.FC = () => {
                 <h2 className="font-display text-xl font-bold text-[#161616]">Ulasan Pengunjung</h2>
                 <Link
                   to={`/review/wisata/${wisata.id}`}
-                  className="text-xs font-semibold text-[#EA5B3C] hover:underline"
+                  className="text-xs font-semibold text-[#D9381E] hover:underline"
                 >
                   + Tulis Ulasan
                 </Link>
@@ -188,20 +188,21 @@ export const WisataDetailPage: React.FC = () => {
               </div>
 
               <label className="block px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C8C87]">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#525252]">
                   TANGGAL KUNJUNGAN
                 </span>
                 <input
                   type="date"
                   value={visitDate}
+                  min={getDefaultDateOffset(0)}
                   onChange={(e) => setVisitDate(e.target.value)}
-                  className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5 focus:outline-none"
+                  className="w-full bg-transparent text-sm font-semibold text-[#161616] mt-0.5"
                 />
               </label>
 
               <div className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-medium text-[#161616]">
-                  <Users className="w-4 h-4 text-[#EA5B3C]" />
+                  <Users className="w-4 h-4 text-[#D9381E]" />
                   <span>Jumlah Pengunjung</span>
                 </div>
                 <div className="flex items-center gap-3">

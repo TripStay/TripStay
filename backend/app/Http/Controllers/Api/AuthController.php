@@ -3,12 +3,60 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function register(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|email|max:150|unique:users,email',
+            'phone' => 'nullable|string|max:20',
+            'password' => 'required|string|min:6|confirmed',
+        ]);
+
+        $customerRole = Role::firstOrCreate(['role_name' => 'Customer']);
+
+        $user = DB::transaction(function () use ($data, $customerRole) {
+            $user = User::create([
+                'name' => trim($data['name']),
+                'email' => strtolower(trim($data['email'])),
+                'password' => Hash::make($data['password']),
+                'phone' => $data['phone'] ?? null,
+                'role_id' => $customerRole->id,
+                'status' => 'active',
+            ]);
+
+            Customer::create([
+                'user_id' => $user->id,
+                'full_name' => trim($data['name']),
+                'point_balance' => 0,
+            ]);
+
+            return $user;
+        });
+
+        $user->load(['role', 'customer']);
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Registrasi berhasil.',
+            'data' => [
+                'user' => $user,
+                'role' => $user->role?->role_name,
+                'token' => $token,
+                'token_type' => 'Bearer',
+            ],
+        ], 201);
+    }
+
     public function login(Request $request)
     {
         $data = $request->validate([
@@ -16,8 +64,8 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $user = User::with('role')
-            ->where('email', $data['email'])
+        $user = User::with(['role', 'customer', 'partner'])
+            ->where('email', strtolower(trim($data['email'])))
             ->first();
 
         if (!$user || !Hash::check($data['password'], $user->password)) {
@@ -45,6 +93,46 @@ class AuthController extends Controller
                 'token' => $token,
                 'token_type' => 'Bearer',
             ],
+        ]);
+    }
+
+    public function me(Request $request)
+    {
+        $user = $request->user()->load(['role', 'customer', 'partner']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil pengguna.',
+            'data' => [
+                'user' => $user,
+                'role' => $user->role?->role_name,
+            ],
+        ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'name' => 'sometimes|required|string|max:150',
+            'email' => 'sometimes|required|email|max:150|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+        ]);
+
+        DB::transaction(function () use ($user, $data) {
+            $user->update($data);
+            if ($user->customer && isset($data['name'])) {
+                $user->customer->update(['full_name' => $data['name']]);
+            }
+        });
+
+        $user->load(['role', 'customer', 'partner']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil berhasil diperbarui.',
+            'data' => $user,
         ]);
     }
 

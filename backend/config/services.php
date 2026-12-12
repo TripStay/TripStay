@@ -30,4 +30,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
+        'override_notification_url' => env('MIDTRANS_OVERRIDE_NOTIFICATION_URL'),
+        'finish_redirect_url' => env('MIDTRANS_FINISH_REDIRECT_URL', 'https://tripstay.me/payment-success'),
+    ],
+
 ];

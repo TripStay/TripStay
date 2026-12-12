@@ -12,8 +12,8 @@ export const Footer: React.FC = () => {
             <p className="text-sm text-white/65 max-w-xs leading-relaxed">
               Tempat menemukan villa, kabin, dan destinasi wisata pilihan untuk jeda yang benar-benar kamu butuhkan.
             </p>
-            <div className="inline-flex items-center gap-2 text-xs text-white/50 pt-1">
-              <span className="w-2 h-2 rounded-full bg-[#EA5B3C]" />
+            <div className="inline-flex items-center gap-2 text-xs text-white/75 pt-1">
+              <span className="w-2 h-2 rounded-full bg-[#D9381E]" />
               <span>Find Your Stay, Create Your Story.</span>
             </div>
           </div>
@@ -103,9 +103,9 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-white/45">
-          <p>&copy; 2026 Trip&amp;Stay Indonesia. Semua hak cipta dilindungi.</p>
-          <p>Dirancang dengan hangat untuk ruang jeda terbaikmu.</p>
+        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-white/70">
+          <p>&copy; 2026 TripStay Indonesia. Semua hak cipta dilindungi.</p>
+          <p>Platform Reservasi Villa dan Paket Wisata.</p>
         </div>
       </div>
     </footer>

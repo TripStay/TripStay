@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ToastContainer } from './components/ToastContainer';
@@ -40,12 +40,61 @@ const ScrollToTop: React.FC = () => {
   return null;
 };
 
+const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser, isLoading } = useApp();
+
+  if (isLoading && !currentUser) {
+    return (
+      <div className="min-h-screen bg-[#F5F2EC] flex items-center justify-center px-4">
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-8 text-center space-y-2 max-w-sm w-full">
+          <p className="text-sm font-semibold text-[#171717]">Memeriksa akses admin...</p>
+          <p className="text-xs text-[#525252]">Menghubungkan sesi ke server TripStay.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser || currentUser.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-[#F5F2EC] flex items-center justify-center px-4">
+        <div className="bg-white border border-[#DDDDDD] rounded-2xl p-8 text-center space-y-4 max-w-md w-full">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#C22D15]">AKSES TERBATAS</p>
+          <h1 className="font-display text-2xl font-bold text-[#171717]">
+            Halaman Khusus Admin Operasional
+          </h1>
+          <p className="text-sm text-[#525252]">
+            Masuk menggunakan akun Admin untuk mengelola properti villa, destinasi wisata, reservasi, dan laporan.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
+            <Link
+              to="/login"
+              className="px-5 py-2.5 rounded-xl bg-[#171717] text-white text-sm font-semibold hover:bg-[#2c2c2c]"
+            >
+              Masuk sebagai Admin
+            </Link>
+            <Link
+              to="/"
+              className="px-5 py-2.5 rounded-xl border border-[#DDDDDD] text-sm font-semibold text-[#171717] hover:bg-[#F5F2EC]"
+            >
+              Kembali ke Beranda
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+};
+
 const AppShell: React.FC = () => {
   const location = useLocation();
-  const hideChrome = location.pathname === '/splash';
+  const isSplash = location.pathname === '/splash';
+  const isAdmin = location.pathname.startsWith('/admin');
+  const hideChrome = isSplash || isAdmin;
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#161616]">
+    <div className="min-h-screen flex flex-col bg-white text-[#171717]">
       <ScrollToTop />
       {!hideChrome && <Navbar />}
       <main className="flex-1">
@@ -59,6 +108,7 @@ const AppShell: React.FC = () => {
           <Route path="/wisata/:id" element={<WisataDetailPage />} />
           <Route path="/reserve/:type/:id" element={<ReservationPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/payment-success" element={<PaymentSuccessPage />} />
           <Route path="/payment-success/:bookingId" element={<PaymentSuccessPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/profile" element={<ProfilePage />} />
@@ -70,14 +120,62 @@ const AppShell: React.FC = () => {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/help" element={<HelpFAQPage />} />
 
-          {/* Admin Suite */}
-          <Route path="/admin" element={<AdminDashboardPage />} />
-          <Route path="/admin/villas" element={<AdminVillasPage />} />
-          <Route path="/admin/wisata" element={<AdminWisataPage />} />
-          <Route path="/admin/reservations" element={<AdminReservationsPage />} />
-          <Route path="/admin/promos" element={<AdminPromosPage />} />
-          <Route path="/admin/users" element={<AdminUsersPage />} />
-          <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminDashboardPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/villas"
+            element={
+              <AdminRoute>
+                <AdminVillasPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/wisata"
+            element={
+              <AdminRoute>
+                <AdminWisataPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/reservations"
+            element={
+              <AdminRoute>
+                <AdminReservationsPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/promos"
+            element={
+              <AdminRoute>
+                <AdminPromosPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <AdminRoute>
+                <AdminUsersPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/reports"
+            element={
+              <AdminRoute>
+                <AdminReportsPage />
+              </AdminRoute>
+            }
+          />
 
           <Route path="*" element={<HomePage />} />
         </Routes>

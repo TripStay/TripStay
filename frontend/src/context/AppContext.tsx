@@ -1,9 +1,12 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
+  AdminDashboardData,
+  AdminReportsData,
   AppUser,
   BookingStatus,
   ItemType,
   NotificationItem,
+  PartnerItem,
   PaymentMethod,
   Promo,
   Reservation,
@@ -12,16 +15,14 @@ import {
   Villa,
   Wisata,
 } from '../types';
+import { INITIAL_NOTIFICATIONS } from '../data/mockData';
 import {
-  INITIAL_NOTIFICATIONS,
-  INITIAL_PROMOS,
-  INITIAL_RESERVATIONS,
-  INITIAL_REVIEWS,
-  INITIAL_USERS,
-  INITIAL_VILLAS,
-  INITIAL_WISATA,
-} from '../data/mockData';
-import { calculateNights, calculatePromoDiscount, getInitials } from '../utils/format';
+  api,
+  ApiError,
+  getAuthToken,
+  mapFrontendStatusToBackend,
+  setAuthToken,
+} from '../services/api';
 
 export interface BookingDraft {
   itemType: ItemType;
@@ -32,49 +33,39 @@ export interface BookingDraft {
   notes: string;
 }
 
-interface PersistedState {
-  villas: Villa[];
-  wisataList: Wisata[];
-  promos: Promo[];
-  reservations: Reservation[];
-  users: AppUser[];
-  notifications: NotificationItem[];
-  reviews: Review[];
-  currentUser: AppUser | null;
-  favorites: string[]; // format: "villa:id" or "wisata:id"
-  claimedVouchers: string[]; // promo codes
-  selectedPromoCode: string;
-  bookingDraft: BookingDraft | null;
+export interface SnapCheckoutResult {
+  reservation: Reservation;
+  snapToken?: string;
+  redirectUrl?: string;
+  alreadyPaid?: boolean;
 }
 
-const STORAGE_KEY = 'tripandstay_frontend_state_v1';
+interface LocalPrefs {
+  favorites: string[];
+  claimedVouchers: string[];
+  selectedPromoCode: string;
+  bookingDraft: BookingDraft | null;
+  notifications: NotificationItem[];
+}
 
-const DEFAULT_STATE: PersistedState = {
-  villas: INITIAL_VILLAS,
-  wisataList: INITIAL_WISATA,
-  promos: INITIAL_PROMOS,
-  reservations: INITIAL_RESERVATIONS,
-  users: INITIAL_USERS,
-  notifications: INITIAL_NOTIFICATIONS,
-  reviews: INITIAL_REVIEWS,
-  currentUser: INITIAL_USERS[0], // Muhammad Naufal logged in for instant demo exploration
-  favorites: ['villa:villa-sunset-view', 'villa:villa-green-forest', 'wisata:pantai-dreamland'],
-  claimedVouchers: ['STAYHEMAT30', 'WEEKEND15', 'NEWUSER50'],
-  selectedPromoCode: '',
-  bookingDraft: null,
-};
+const PREFS_KEY = 'tripstay_user_prefs_v2';
 
-function loadInitialState(): PersistedState {
+function loadPrefs(): LocalPrefs {
+  const defaults: LocalPrefs = {
+    favorites: ['villa-sunset-view', 'villa-green-forest', 'wisata:pantai-dreamland'].map((x) =>
+      x.includes(':') ? x : `villa:${x}`
+    ),
+    claimedVouchers: ['SINGGAH25', 'LIBURANHEMAT50', 'WEEKEND10'],
+    selectedPromoCode: '',
+    bookingDraft: null,
+    notifications: INITIAL_NOTIFICATIONS,
+  };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-    };
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return defaults;
+    return { ...defaults, ...JSON.parse(raw) };
   } catch {
-    return DEFAULT_STATE;
+    return defaults;
   }
 }
 
@@ -84,6 +75,9 @@ interface AppContextValue {
   promos: Promo[];
   reservations: Reservation[];
   users: AppUser[];
+  partners: PartnerItem[];
+  adminDashboard: AdminDashboardData | null;
+  adminReports: AdminReportsData | null;
   notifications: NotificationItem[];
   reviews: Review[];
   currentUser: AppUser | null;
@@ -93,65 +87,85 @@ interface AppContextValue {
   bookingDraft: BookingDraft | null;
   toasts: ToastMessage[];
   unreadNotificationsCount: number;
+  isLoading: boolean;
+  error: string | null;
+  refreshData: () => Promise<void>;
   showToast: (message: string, type?: ToastMessage['type']) => void;
   dismissToast: (id: string) => void;
 
-  // Auth
-  login: (emailOrUsername: string, password: string) => boolean;
-  loginAsDemo: (role: 'user' | 'admin') => void;
-  register: (name: string, email: string, password: string) => boolean;
-  logout: () => void;
-  updateProfile: (name: string, email: string, phone: string) => void;
+  login: (email: string, password: string) => Promise<AppUser | null>;
+  loginAsDemo: (role: 'user' | 'admin') => Promise<AppUser | null>;
+  register: (name: string, email: string, password: string, phone?: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  updateProfile: (name: string, email: string, phone: string) => Promise<boolean>;
 
-  // Favorites
   isFavorite: (type: ItemType, id: string) => boolean;
   toggleFavorite: (type: ItemType, id: string, label?: string) => void;
-
-  // Vouchers & Promos
   claimVoucher: (code: string) => void;
   setSelectedPromoCode: (code: string) => void;
 
-  // Booking Flow
   setBookingDraft: (draft: BookingDraft | null) => void;
-  confirmReservation: (paymentMethod: PaymentMethod, promoCode?: string) => Reservation | null;
-  cancelReservation: (reservationId: string) => void;
+  confirmReservationAndPay: (
+    paymentMethod: PaymentMethod,
+    promoCode?: string
+  ) => Promise<SnapCheckoutResult | null>;
+  cancelReservation: (reservationId: string) => Promise<void>;
+  addReview: (
+    itemType: ItemType,
+    itemId: string,
+    rating: number,
+    comment: string,
+    reservationId?: string
+  ) => Promise<boolean>;
 
-  // Reviews
-  addReview: (itemType: ItemType, itemId: string, rating: number, comment: string, reservationId?: string, photoUrl?: string) => void;
-
-  // Notifications
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
 
-  // Admin Operations
-  addVilla: (villa: Omit<Villa, 'id' | 'rating' | 'reviewCount' | 'bookedDates'>) => void;
-  updateVilla: (villa: Villa) => void;
-  deleteVilla: (id: string) => void;
-  addWisata: (wisata: Omit<Wisata, 'id' | 'rating' | 'reviewCount'>) => void;
-  updateWisata: (wisata: Wisata) => void;
-  deleteWisata: (id: string) => void;
-  updateReservationStatus: (id: string, status: BookingStatus) => void;
-  addPromo: (promo: Omit<Promo, 'id'>) => void;
-  updatePromo: (promo: Promo) => void;
-  togglePromoStatus: (id: string) => void;
-  deletePromo: (id: string) => void;
-  toggleUserStatus: (id: string) => void;
-  resetDemoData: () => void;
+  addVilla: (villa: Omit<Villa, 'id' | 'rating' | 'reviewCount' | 'bookedDates'>) => Promise<void>;
+  updateVilla: (villa: Villa) => Promise<void>;
+  deleteVilla: (id: string) => Promise<void>;
+  verifyVilla: (id: string, status: 'active' | 'rejected') => Promise<void>;
+
+  addWisata: (wisata: Omit<Wisata, 'id' | 'rating' | 'reviewCount'>) => Promise<void>;
+  updateWisata: (wisata: Wisata) => Promise<void>;
+  deleteWisata: (id: string) => Promise<void>;
+
+  updateReservationStatus: (id: string, status: BookingStatus) => Promise<void>;
+
+  addPromo: (promo: Omit<Promo, 'id'>) => Promise<void>;
+  updatePromo: (promo: Promo) => Promise<void>;
+  togglePromoStatus: (id: string) => Promise<void>;
+  deletePromo: (id: string) => Promise<void>;
+
+  toggleUserStatus: (id: string) => Promise<void>;
+  verifyPartner: (partnerId: number, status: 'verified' | 'rejected') => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedState>(loadInitialState);
+  const [villas, setVillas] = useState<Villa[]>([]);
+  const [wisataList, setWisataList] = useState<Wisata[]>([]);
+  const [promos, setPromos] = useState<Promo[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [users, setUsers] = useState<AppUser[]>([]);
+  const [partners, setPartners] = useState<PartnerItem[]>([]);
+  const [adminDashboard, setAdminDashboard] = useState<AdminDashboardData | null>(null);
+  const [adminReports, setAdminReports] = useState<AdminReportsData | null>(null);
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const [prefs, setPrefs] = useState<LocalPrefs>(loadPrefs);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage quota errors.
     }
-  }, [state]);
+  }, [prefs]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -162,483 +176,605 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
+    }, 3600);
   }, []);
 
-  const login = useCallback(
-    (emailOrUsername: string, _password: string) => {
-      const normalized = emailOrUsername.trim().toLowerCase();
-      if (!normalized) {
-        showToast('Masukkan email atau username terlebih dahulu.', 'error');
-        return false;
-      }
-      const matched =
-        state.users.find(
-          (u) =>
-            u.email.toLowerCase() === normalized ||
-            u.name.toLowerCase() === normalized
-        ) || null;
+  const loadAuthenticatedData = useCallback(async (user: AppUser) => {
+    const bookingsData = await api.fetchBookings();
+    setReservations(bookingsData);
 
-      if (matched) {
-        if (matched.status === 'Diblokir') {
-          showToast('Akun ini sedang dinonaktifkan oleh admin.', 'error');
-          return false;
+    if (user.role === 'admin') {
+      const [dash, rep, allHotels, allWisata, allVouchers, usersData, partnersData] =
+        await Promise.all([
+          api.fetchAdminDashboard(),
+          api.fetchAdminReports(),
+          api.fetchAdminHotels(),
+          api.fetchAdminWisata(),
+          api.fetchVouchers(true),
+          api.fetchAdminUsers(),
+          api.fetchAdminPartners(),
+        ]);
+      setAdminDashboard(dash);
+      setAdminReports(rep);
+      setVillas(allHotels);
+      setWisataList(allWisata);
+      setPromos(allVouchers);
+      setUsers(usersData);
+      setPartners(partnersData);
+    }
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const [villasData, wisataData, promosData] = await Promise.all([
+        api.fetchVillas(),
+        api.fetchWisata(),
+        api.fetchVouchers(false),
+      ]);
+      setVillas(villasData);
+      setWisataList(wisataData);
+      setPromos(promosData);
+
+      try {
+        const reviewsData = await api.fetchReviews(villasData, wisataData);
+        setReviews(reviewsData);
+      } catch {
+        setReviews([]);
+      }
+
+      if (getAuthToken()) {
+        try {
+          const me = await api.me();
+          setCurrentUser(me);
+          await loadAuthenticatedData(me);
+        } catch {
+          setAuthToken(null);
+          setCurrentUser(null);
+          setReservations([]);
         }
-        setState((prev) => ({ ...prev, currentUser: matched }));
-        showToast(`Selamat datang kembali, ${matched.name}!`);
-        return true;
       }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal memuat data dari server.';
+      setError(msg);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [loadAuthenticatedData]);
 
-      const demoUser: AppUser = {
-        id: `user-${Date.now()}`,
-        name: emailOrUsername.includes('@')
-          ? emailOrUsername.split('@')[0]
-          : emailOrUsername,
-        email: emailOrUsername.includes('@') ? emailOrUsername : `${normalized}@email.com`,
-        phone: '0812-0000-1234',
-        role: normalized.includes('admin') ? 'admin' : 'user',
-        status: 'Aktif',
-        joinedAt: 'Hari ini',
-      };
-      setState((prev) => ({
-        ...prev,
-        users: [...prev.users, demoUser],
-        currentUser: demoUser,
-      }));
-      showToast(`Berhasil masuk sebagai ${demoUser.name}!`);
-      return true;
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<AppUser | null> => {
+      try {
+        const user = await api.login(email, password);
+        setCurrentUser(user);
+        await loadAuthenticatedData(user);
+        showToast(`Selamat datang kembali, ${user.name}!`);
+        return user;
+      } catch (err) {
+        const msg = err instanceof ApiError ? err.message : 'Email atau password salah.';
+        showToast(msg, 'error');
+        return null;
+      }
     },
-    [state.users, showToast]
+    [loadAuthenticatedData, showToast]
   );
 
   const loginAsDemo = useCallback(
-    (role: 'user' | 'admin') => {
-      const target =
-        state.users.find((u) => u.role === role) ||
-        (role === 'admin' ? INITIAL_USERS[5] : INITIAL_USERS[0]);
-      setState((prev) => ({ ...prev, currentUser: target }));
-      showToast(
-        role === 'admin'
-          ? `Masuk sebagai ${target.name} (Mode Admin)`
-          : `Masuk sebagai ${target.name}`
-      );
+    async (role: 'user' | 'admin'): Promise<AppUser | null> => {
+      const email = role === 'admin' ? 'admin@tripstay.test' : 'naufal@tripstay.test';
+      return login(email, 'password123');
     },
-    [state.users, showToast]
+    [login]
   );
 
   const register = useCallback(
-    (name: string, email: string, _password: string) => {
-      if (!name.trim() || !email.trim()) {
-        showToast('Lengkapi nama lengkap dan email Anda.', 'error');
+    async (name: string, email: string, password: string, phone = ''): Promise<boolean> => {
+      try {
+        const user = await api.register(name, email, password, phone);
+        setCurrentUser(user);
+        await loadAuthenticatedData(user);
+        showToast(`Akun ${user.name} berhasil dibuat!`);
+        return true;
+      } catch (err) {
+        const msg = err instanceof ApiError ? err.message : 'Registrasi gagal. Periksa input Anda.';
+        showToast(msg, 'error');
         return false;
       }
-      const newUser: AppUser = {
-        id: `user-${Date.now()}`,
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        phone: '0812-8899-0011',
-        role: 'user',
-        status: 'Aktif',
-        joinedAt: 'Baru bergabung',
-      };
-      setState((prev) => ({
-        ...prev,
-        users: [newUser, ...prev.users],
-        currentUser: newUser,
-        claimedVouchers: Array.from(new Set([...prev.claimedVouchers, 'NEWUSER50'])),
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            badge: 'PROMO',
-            title: 'Selamat datang di Trip&Stay!',
-            message: 'Kode voucher NEWUSER50 senilai Rp50.000 telah ditambahkan ke akunmu.',
-            timeAgo: 'Baru saja',
-            read: false,
-          },
-          ...prev.notifications,
-        ],
-      }));
-      showToast('Akun berhasil dibuat! Voucher NEWUSER50 siap digunakan.');
-      return true;
     },
-    [showToast]
+    [loadAuthenticatedData, showToast]
   );
 
-  const logout = useCallback(() => {
-    setState((prev) => ({ ...prev, currentUser: null }));
+  const logout = useCallback(async () => {
+    await api.logout();
+    setCurrentUser(null);
+    setReservations([]);
+    setUsers([]);
+    setPartners([]);
+    setAdminDashboard(null);
+    setAdminReports(null);
     showToast('Anda telah keluar dari akun.', 'info');
-  }, [showToast]);
+    await refreshData();
+  }, [refreshData, showToast]);
 
   const updateProfile = useCallback(
-    (name: string, email: string, phone: string) => {
-      setState((prev) => {
-        if (!prev.currentUser) return prev;
-        const updated: AppUser = {
-          ...prev.currentUser,
-          name: name.trim() || prev.currentUser.name,
-          email: email.trim() || prev.currentUser.email,
-          phone: phone.trim() || prev.currentUser.phone,
-        };
-        return {
-          ...prev,
-          currentUser: updated,
-          users: prev.users.map((u) => (u.id === updated.id ? updated : u)),
-        };
-      });
-      showToast('Profil berhasil diperbarui.');
+    async (name: string, email: string, phone: string): Promise<boolean> => {
+      try {
+        const updated = await api.updateProfile(name, email, phone);
+        setCurrentUser(updated);
+        showToast('Profil berhasil diperbarui.');
+        return true;
+      } catch (err) {
+        const msg = err instanceof ApiError ? err.message : 'Gagal memperbarui profil.';
+        showToast(msg, 'error');
+        return false;
+      }
     },
     [showToast]
   );
 
   const isFavorite = useCallback(
-    (type: ItemType, id: string) => state.favorites.includes(`${type}:${id}`),
-    [state.favorites]
+    (type: ItemType, id: string) => prefs.favorites.includes(`${type}:${id}`),
+    [prefs.favorites]
   );
 
   const toggleFavorite = useCallback(
     (type: ItemType, id: string, label?: string) => {
       const key = `${type}:${id}`;
-      setState((prev) => {
-        const exists = prev.favorites.includes(key);
-        const nextFavorites = exists
-          ? prev.favorites.filter((f) => f !== key)
-          : [key, ...prev.favorites];
-        return { ...prev, favorites: nextFavorites };
-      });
-      const existsNow = state.favorites.includes(key);
+      const exists = prefs.favorites.includes(key);
+      setPrefs((prev) => ({
+        ...prev,
+        favorites: exists ? prev.favorites.filter((f) => f !== key) : [...prev.favorites, key],
+      }));
       showToast(
-        existsNow
+        exists
           ? `${label || 'Item'} dihapus dari favorit.`
-          : `${label || 'Item'} disimpan ke daftar favorit!`,
-        existsNow ? 'info' : 'success'
+          : `${label || 'Item'} disimpan ke favorit.`,
+        exists ? 'info' : 'success'
       );
     },
-    [state.favorites, showToast]
+    [prefs.favorites, showToast]
   );
 
   const claimVoucher = useCallback(
     (code: string) => {
-      setState((prev) => ({
+      const normalized = code.toUpperCase();
+      setPrefs((prev) => ({
         ...prev,
-        claimedVouchers: Array.from(new Set([...prev.claimedVouchers, code])),
-        selectedPromoCode: code,
+        claimedVouchers: Array.from(new Set([...prev.claimedVouchers, normalized])),
+        selectedPromoCode: normalized,
       }));
-      showToast(`Kode promo ${code} diklaim dan siap dipakai saat checkout!`);
+      showToast(`Kode ${normalized} siap dipakai saat checkout!`);
     },
     [showToast]
   );
 
   const setSelectedPromoCode = useCallback((code: string) => {
-    setState((prev) => ({ ...prev, selectedPromoCode: code }));
+    setPrefs((prev) => ({ ...prev, selectedPromoCode: code }));
   }, []);
 
   const setBookingDraft = useCallback((draft: BookingDraft | null) => {
-    setState((prev) => ({ ...prev, bookingDraft: draft }));
+    setPrefs((prev) => ({ ...prev, bookingDraft: draft }));
   }, []);
 
-  const confirmReservation = useCallback(
-    (paymentMethod: PaymentMethod, promoCode?: string): Reservation | null => {
-      if (!state.bookingDraft) return null;
-      const draft = state.bookingDraft;
-      const user = state.currentUser || INITIAL_USERS[0];
-      const villa = draft.itemType === 'villa' ? state.villas.find((v) => v.id === draft.itemId) : undefined;
-      const wisata = draft.itemType === 'wisata' ? state.wisataList.find((w) => w.id === draft.itemId) : undefined;
+  const confirmReservationAndPay = useCallback(
+    async (paymentMethod: PaymentMethod, promoCode?: string): Promise<SnapCheckoutResult | null> => {
+      if (!prefs.bookingDraft) return null;
+      if (!currentUser) {
+        showToast('Silakan masuk terlebih dahulu untuk melanjutkan pembayaran.', 'error');
+        return null;
+      }
 
-      if (!villa && !wisata) return null;
+      const draft = prefs.bookingDraft;
+      try {
+        let booking: Reservation;
+        if (draft.itemType === 'villa') {
+          const villa = villas.find((v) => v.id === draft.itemId);
+          if (!villa || !villa.backendId) {
+            showToast('Data villa tidak valid.', 'error');
+            return null;
+          }
+          booking = await api.createBooking({
+            item_type: 'villa',
+            villa_id: villa.backendId,
+            room_id: villa.defaultRoomId,
+            check_in: draft.checkIn,
+            check_out: draft.checkOut,
+            guests: draft.guests,
+            notes: draft.notes,
+            voucher_code: promoCode || undefined,
+          });
+        } else {
+          const wisata = wisataList.find((w) => w.id === draft.itemId);
+          if (!wisata || !wisata.backendId) {
+            showToast('Data wisata tidak valid.', 'error');
+            return null;
+          }
+          booking = await api.createBooking({
+            item_type: 'wisata',
+            wisata_id: wisata.backendId,
+            check_in: draft.checkIn,
+            check_out: draft.checkOut || draft.checkIn,
+            guests: draft.guests,
+            notes: draft.notes,
+            voucher_code: promoCode || undefined,
+          });
+        }
 
-      const nights = draft.itemType === 'villa' ? calculateNights(draft.checkIn, draft.checkOut) : 1;
-      const subtotal = villa
-        ? villa.pricePerNight * nights
-        : (wisata?.ticketPrice || 0) * draft.guests;
+        const snap = await api.createSnapPayment(booking.backendId!, paymentMethod);
+        setPrefs((prev) => ({
+          ...prev,
+          bookingDraft: null,
+          selectedPromoCode: '',
+          notifications: [
+            {
+              id: `notif-${Date.now()}`,
+              badge: 'BOOKING',
+              title: `Reservasi ${booking.bookingCode} dibuat`,
+              message: `Lanjutkan pembayaran untuk ${booking.itemName}.`,
+              timeAgo: 'Baru saja',
+              read: false,
+            },
+            ...prev.notifications,
+          ],
+        }));
 
-      const promo = promoCode
-        ? state.promos.find((p) => p.code.toUpperCase() === promoCode.toUpperCase())
-        : undefined;
-      const discount = calculatePromoDiscount(promo, subtotal);
-      const serviceFee = draft.itemType === 'villa' ? 25000 : 10000;
-      const total = Math.max(0, subtotal - discount + serviceFee);
-      const codeNum = String(Math.floor(150 + Math.random() * 849)).padStart(5, '0');
-      const bookingCode = `TS-2026-${codeNum}`;
+        await refreshData();
 
-      const newRes: Reservation = {
-        id: `res-${Date.now()}`,
-        bookingCode,
-        userId: user.id,
-        userName: user.name,
-        itemId: draft.itemId,
-        itemType: draft.itemType,
-        itemName: villa ? villa.name : wisata!.name,
-        itemLocation: villa ? villa.location : wisata!.location,
-        itemImage: villa ? villa.image : wisata!.image,
-        checkIn: draft.checkIn,
-        checkOut: draft.checkOut,
-        guests: draft.guests,
-        notes: draft.notes,
-        subtotal,
-        discount,
-        serviceFee,
-        total,
-        promoCode: discount > 0 && promo ? promo.code : undefined,
-        paymentMethod,
-        status: 'Dikonfirmasi',
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
-
-      setState((prev) => ({
-        ...prev,
-        reservations: [newRes, ...prev.reservations],
-        bookingDraft: null,
-        selectedPromoCode: '',
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            badge: 'BOOKING',
-            title: 'Pembayaran berhasil',
-            message: `Reservasi ${newRes.itemName} (${bookingCode}) telah dikonfirmasi.`,
-            timeAgo: 'Baru saja',
-            read: false,
-          },
-          ...prev.notifications,
-        ],
-      }));
-
-      return newRes;
+        return {
+          reservation: booking,
+          snapToken: snap.snap_token,
+          redirectUrl: snap.redirect_url,
+          alreadyPaid: Boolean(snap.already_paid),
+        };
+      } catch (err) {
+        const msg = err instanceof ApiError ? err.message : 'Gagal memproses reservasi.';
+        showToast(msg, 'error');
+        return null;
+      }
     },
-    [state.bookingDraft, state.currentUser, state.villas, state.wisataList, state.promos]
+    [currentUser, prefs.bookingDraft, refreshData, showToast, villas, wisataList]
   );
 
   const cancelReservation = useCallback(
-    (reservationId: string) => {
-      setState((prev) => ({
-        ...prev,
-        reservations: prev.reservations.map((r) =>
-          r.id === reservationId ? { ...r, status: 'Dibatalkan' } : r
-        ),
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            badge: 'INFO',
-            title: 'Reservasi dibatalkan',
-            message: 'Pengajuan pembatalan reservasi Anda telah diproses.',
-            timeAgo: 'Baru saja',
-            read: false,
-          },
-          ...prev.notifications,
-        ],
-      }));
-      showToast('Reservasi berhasil dibatalkan.', 'info');
+    async (reservationId: string) => {
+      try {
+        await api.cancelBooking(Number(reservationId));
+        showToast('Reservasi berhasil dibatalkan.', 'info');
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal membatalkan reservasi.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const addReview = useCallback(
-    (
-      itemType: ItemType,
-      itemId: string,
+    async (
+      _itemType: ItemType,
+      _itemId: string,
       rating: number,
       comment: string,
-      reservationId?: string,
-      photoUrl?: string
-    ) => {
-      const user = state.currentUser || INITIAL_USERS[0];
-      const newReview: Review = {
-        id: `rev-${Date.now()}`,
-        itemId,
-        itemType,
-        userName: user.name,
-        userInitials: getInitials(user.name),
-        rating,
-        comment: comment.trim(),
-        date: 'Baru saja',
-        photoUrl,
-      };
-      setState((prev) => ({
-        ...prev,
-        reviews: [newReview, ...prev.reviews],
-        reservations: reservationId
-          ? prev.reservations.map((r) => (r.id === reservationId ? { ...r, reviewed: true } : r))
-          : prev.reservations,
-      }));
-      showToast('Terima kasih! Ulasan kamu telah dipublikasikan.');
+      reservationId?: string
+    ): Promise<boolean> => {
+      if (!reservationId) {
+        showToast('Pilih pesanan yang sudah dibayar untuk memberi ulasan.', 'error');
+        return false;
+      }
+      try {
+        await api.createReview(Number(reservationId), rating, comment);
+        showToast('Ulasan kamu berhasil dikirim!');
+        await refreshData();
+        return true;
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal mengirim ulasan.', 'error');
+        return false;
+      }
     },
-    [state.currentUser, showToast]
+    [refreshData, showToast]
   );
 
   const markNotificationRead = useCallback((id: string) => {
-    setState((prev) => ({
+    setPrefs((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
     }));
   }, []);
 
   const markAllNotificationsRead = useCallback(() => {
-    setState((prev) => ({
+    setPrefs((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, read: true })),
     }));
     showToast('Semua notifikasi ditandai sudah dibaca.', 'info');
   }, [showToast]);
 
-  // Admin operations
   const addVilla = useCallback(
-    (villa: Omit<Villa, 'id' | 'rating' | 'reviewCount' | 'bookedDates'>) => {
-      const newVilla: Villa = {
-        ...villa,
-        id: `villa-${Date.now()}`,
-        rating: 4.8,
-        reviewCount: 1,
-        bookedDates: [],
-      };
-      setState((prev) => ({ ...prev, villas: [newVilla, ...prev.villas] }));
-      showToast(`Villa "${villa.name}" berhasil ditambahkan.`);
+    async (villa: Omit<Villa, 'id' | 'rating' | 'reviewCount' | 'bookedDates'>) => {
+      try {
+        await api.createAdminHotel({
+          name: villa.name,
+          city: villa.location,
+          region: villa.region,
+          address: villa.address || `${villa.location}, ${villa.region}`,
+          description: villa.description,
+          bedrooms: villa.bedrooms,
+          max_guests: villa.maxGuests,
+          featured: villa.featured ?? true,
+          base_price: villa.pricePerNight,
+          image_url: villa.image,
+          facilities: villa.facilities,
+        });
+        showToast(`${villa.name} berhasil ditambahkan!`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal menambahkan villa.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const updateVilla = useCallback(
-    (villa: Villa) => {
-      setState((prev) => ({
-        ...prev,
-        villas: prev.villas.map((v) => (v.id === villa.id ? villa : v)),
-      }));
-      showToast(`Data villa "${villa.name}" diperbarui.`);
+    async (villa: Villa) => {
+      if (!villa.backendId) return;
+      try {
+        await api.updateAdminHotel(villa.backendId, {
+          name: villa.name,
+          city: villa.location,
+          region: villa.region,
+          description: villa.description,
+          bedrooms: villa.bedrooms,
+          max_guests: villa.maxGuests,
+          base_price: villa.pricePerNight,
+          image_url: villa.image,
+          facilities: villa.facilities,
+        });
+        showToast(`Data ${villa.name} diperbarui.`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal memperbarui villa.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const deleteVilla = useCallback(
-    (id: string) => {
-      setState((prev) => ({
-        ...prev,
-        villas: prev.villas.filter((v) => v.id !== id),
-      }));
-      showToast('Villa berhasil dihapus.', 'info');
+    async (id: string) => {
+      const target = villas.find((v) => v.id === id);
+      if (!target?.backendId) return;
+      try {
+        await api.deleteAdminHotel(target.backendId);
+        showToast('Villa berhasil dihapus atau dinonaktifkan.', 'info');
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal menghapus villa.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast, villas]
+  );
+
+  const verifyVilla = useCallback(
+    async (id: string, status: 'active' | 'rejected') => {
+      const target = villas.find((v) => v.id === id);
+      if (!target?.backendId) return;
+      try {
+        await api.verifyHotel(target.backendId, status);
+        showToast(`Status villa diubah ke ${status}.`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal memverifikasi villa.', 'error');
+      }
+    },
+    [refreshData, showToast, villas]
   );
 
   const addWisata = useCallback(
-    (wisata: Omit<Wisata, 'id' | 'rating' | 'reviewCount'>) => {
-      const newWisata: Wisata = {
-        ...wisata,
-        id: `wisata-${Date.now()}`,
-        rating: 4.8,
-        reviewCount: 1,
-      };
-      setState((prev) => ({ ...prev, wisataList: [newWisata, ...prev.wisataList] }));
-      showToast(`Destinasi "${wisata.name}" berhasil ditambahkan.`);
+    async (wisata: Omit<Wisata, 'id' | 'rating' | 'reviewCount'>) => {
+      try {
+        await api.createAdminWisata({
+          name: wisata.name,
+          location: wisata.location,
+          region: wisata.region,
+          ticket_price: wisata.ticketPrice,
+          open_hours: wisata.openHours,
+          image_url: wisata.image,
+          description: wisata.description,
+          facilities: wisata.facilities,
+          featured: wisata.featured ?? true,
+        });
+        showToast(`Destinasi ${wisata.name} berhasil ditambahkan!`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal menambah destinasi.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const updateWisata = useCallback(
-    (wisata: Wisata) => {
-      setState((prev) => ({
-        ...prev,
-        wisataList: prev.wisataList.map((w) => (w.id === wisata.id ? wisata : w)),
-      }));
-      showToast(`Destinasi "${wisata.name}" diperbarui.`);
+    async (wisata: Wisata) => {
+      if (!wisata.backendId) return;
+      try {
+        await api.updateAdminWisata(wisata.backendId, {
+          name: wisata.name,
+          location: wisata.location,
+          region: wisata.region,
+          ticket_price: wisata.ticketPrice,
+          open_hours: wisata.openHours,
+          image_url: wisata.image,
+          description: wisata.description,
+          facilities: wisata.facilities,
+        });
+        showToast(`Data ${wisata.name} diperbarui.`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal memperbarui wisata.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const deleteWisata = useCallback(
-    (id: string) => {
-      setState((prev) => ({
-        ...prev,
-        wisataList: prev.wisataList.filter((w) => w.id !== id),
-      }));
-      showToast('Destinasi wisata dihapus.', 'info');
+    async (id: string) => {
+      const target = wisataList.find((w) => w.id === id);
+      if (!target?.backendId) return;
+      try {
+        await api.deleteAdminWisata(target.backendId);
+        showToast('Destinasi wisata dihapus.', 'info');
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal menghapus destinasi.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast, wisataList]
   );
 
   const updateReservationStatus = useCallback(
-    (id: string, status: BookingStatus) => {
-      setState((prev) => ({
-        ...prev,
-        reservations: prev.reservations.map((r) => (r.id === id ? { ...r, status } : r)),
-      }));
-      showToast(`Status reservasi diubah menjadi ${status}.`);
+    async (id: string, status: BookingStatus) => {
+      try {
+        await api.updateBookingStatus(Number(id), mapFrontendStatusToBackend(status));
+        showToast(`Status reservasi diperbarui ke ${status}.`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal memperbarui status.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const addPromo = useCallback(
-    (promo: Omit<Promo, 'id'>) => {
-      const newPromo: Promo = { ...promo, id: `promo-${Date.now()}` };
-      setState((prev) => ({ ...prev, promos: [newPromo, ...prev.promos] }));
-      showToast(`Promo ${promo.code} berhasil dibuat.`);
+    async (promo: Omit<Promo, 'id'>) => {
+      try {
+        const start = promo.validFromRaw || new Date().toISOString().slice(0, 10);
+        const end = promo.validUntilRaw || '2026-12-31';
+        await api.createVoucher({
+          code: promo.code,
+          title: promo.title,
+          subtitle: promo.subtitle,
+          discount_type: promo.discountType,
+          discount: promo.discountValue,
+          max_discount: promo.maxDiscount || promo.discountValue,
+          min_booking: promo.minTransaction,
+          start_date: start,
+          end_date: end,
+          status: 'active',
+        });
+        showToast(`Promo ${promo.code} berhasil dibuat!`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal membuat promo.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const updatePromo = useCallback(
-    (promo: Promo) => {
-      setState((prev) => ({
-        ...prev,
-        promos: prev.promos.map((p) => (p.id === promo.id ? promo : p)),
-      }));
-      showToast(`Promo ${promo.code} diperbarui.`);
+    async (promo: Promo) => {
+      if (!promo.backendId) return;
+      try {
+        await api.updateVoucher(promo.backendId, {
+          code: promo.code,
+          title: promo.title,
+          subtitle: promo.subtitle,
+          discount_type: promo.discountType,
+          discount: promo.discountValue,
+          end_date: promo.validUntilRaw || '2026-12-31',
+        });
+        showToast(`Promo ${promo.code} diperbarui.`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal memperbarui promo.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
   const togglePromoStatus = useCallback(
-    (id: string) => {
-      setState((prev) => ({
-        ...prev,
-        promos: prev.promos.map((p) =>
-          p.id === id
-            ? { ...p, status: p.status === 'Aktif' ? 'Nonaktif' : 'Aktif' }
-            : p
-        ),
-      }));
-      showToast('Status promo diperbarui.', 'info');
+    async (id: string) => {
+      const target = promos.find((p) => p.id === id);
+      if (!target?.backendId) return;
+      const nextStatus = target.status === 'Aktif' ? 'inactive' : 'active';
+      try {
+        await api.updateVoucher(target.backendId, { status: nextStatus });
+        showToast('Status promo diperbarui.', 'info');
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal ubah status promo.', 'error');
+      }
     },
-    [showToast]
+    [promos, refreshData, showToast]
   );
 
   const deletePromo = useCallback(
-    (id: string) => {
-      setState((prev) => ({
-        ...prev,
-        promos: prev.promos.filter((p) => p.id !== id),
-      }));
-      showToast('Promo berhasil dihapus.', 'info');
+    async (id: string) => {
+      const target = promos.find((p) => p.id === id);
+      if (!target?.backendId) return;
+      try {
+        await api.deleteVoucher(target.backendId);
+        showToast('Promo dihapus.', 'info');
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal menghapus promo.', 'error');
+      }
     },
-    [showToast]
+    [promos, refreshData, showToast]
   );
 
   const toggleUserStatus = useCallback(
-    (id: string) => {
-      setState((prev) => ({
-        ...prev,
-        users: prev.users.map((u) =>
-          u.id === id
-            ? { ...u, status: u.status === 'Aktif' ? 'Diblokir' : 'Aktif' }
-            : u
-        ),
-      }));
-      showToast('Status pengguna berhasil diperbarui.');
+    async (id: string) => {
+      try {
+        await api.toggleAdminUserStatus(Number(id));
+        showToast('Status pengguna diperbarui.', 'info');
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal ubah status user.', 'error');
+      }
     },
-    [showToast]
+    [refreshData, showToast]
   );
 
-  const resetDemoData = useCallback(() => {
-    setState(DEFAULT_STATE);
-    localStorage.removeItem(STORAGE_KEY);
-    showToast('Data demo berhasil direset ke kondisi awal.', 'info');
-  }, [showToast]);
+  const verifyPartner = useCallback(
+    async (partnerId: number, status: 'verified' | 'rejected') => {
+      try {
+        await api.verifyAdminPartner(partnerId, status);
+        showToast(`Mitra ${status === 'verified' ? 'diverifikasi' : 'ditolak'}.`);
+        await refreshData();
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : 'Gagal memverifikasi mitra.', 'error');
+      }
+    },
+    [refreshData, showToast]
+  );
 
-  const unreadNotificationsCount = state.notifications.filter((n) => !n.read).length;
+  const unreadNotificationsCount = prefs.notifications.filter((n) => !n.read).length;
 
   return (
     <AppContext.Provider
       value={{
-        ...state,
+        villas,
+        wisataList,
+        promos,
+        reservations,
+        users,
+        partners,
+        adminDashboard,
+        adminReports,
+        notifications: prefs.notifications,
+        reviews,
+        currentUser,
+        favorites: prefs.favorites,
+        claimedVouchers: prefs.claimedVouchers,
+        selectedPromoCode: prefs.selectedPromoCode,
+        bookingDraft: prefs.bookingDraft,
         toasts,
         unreadNotificationsCount,
+        isLoading,
+        error,
+        refreshData,
         showToast,
         dismissToast,
         login,
@@ -651,7 +787,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         claimVoucher,
         setSelectedPromoCode,
         setBookingDraft,
-        confirmReservation,
+        confirmReservationAndPay,
         cancelReservation,
         addReview,
         markNotificationRead,
@@ -659,6 +795,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addVilla,
         updateVilla,
         deleteVilla,
+        verifyVilla,
         addWisata,
         updateWisata,
         deleteWisata,
@@ -668,7 +805,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         togglePromoStatus,
         deletePromo,
         toggleUserStatus,
-        resetDemoData,
+        verifyPartner,
       }}
     >
       {children}
@@ -676,8 +813,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 };
 
-export function useApp() {
+export function useApp(): AppContextValue {
   const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  if (!ctx) throw new Error('useApp must be used within AppProvider');
   return ctx;
 }

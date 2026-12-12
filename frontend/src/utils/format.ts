@@ -48,6 +48,15 @@ export function calculatePromoDiscount(promo: Promo | undefined, subtotal: numbe
   return promo.maxDiscount ? Math.min(raw, promo.maxDiscount) : raw;
 }
 
+export function getDefaultDateOffset(daysFromToday = 1): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromToday);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 0 || !parts[0]) return 'TS';

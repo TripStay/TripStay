@@ -50,8 +50,8 @@ export const Navbar: React.FC = () => {
                 to={item.to}
                 className={`text-sm font-medium transition-colors duration-200 ${
                   isActivePath(item.to)
-                    ? 'text-[#EA5B3C] font-semibold'
-                    : 'text-[#666662] hover:text-[#161616]'
+                    ? 'text-[#D9381E] font-semibold'
+                    : 'text-[#525252] hover:text-[#171717]'
                 }`}
               >
                 {item.label}
@@ -65,7 +65,7 @@ export const Navbar: React.FC = () => {
                   : 'border-[#E5E4DE] text-[#666662] hover:border-[#161616] hover:text-[#161616]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#EA5B3C]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#D9381E]" aria-hidden="true" />
               Admin
             </Link>
           </nav>
@@ -74,25 +74,25 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
               to="/favorites"
-              className="relative p-2 rounded-lg text-[#666662] hover:text-[#EA5B3C] hover:bg-[#FAF9F6] transition-colors"
+              className="relative p-2 rounded-lg text-[#525252] hover:text-[#D9381E] hover:bg-[#FAF9F6] transition-colors"
               aria-label="Daftar Favorit"
               title="Daftar Favorit"
             >
               <Heart className="w-5 h-5" />
               {favorites.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#EA5B3C]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D9381E]" />
               )}
             </Link>
 
             <Link
               to="/notifications"
-              className="relative p-2 rounded-lg text-[#666662] hover:text-[#161616] hover:bg-[#FAF9F6] transition-colors"
+              className="relative p-2 rounded-lg text-[#525252] hover:text-[#161616] hover:bg-[#FAF9F6] transition-colors"
               aria-label="Notifikasi"
               title="Notifikasi"
             >
               <Bell className="w-5 h-5" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA5B3C] text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D9381E] text-white text-[10px] font-bold flex items-center justify-center">
                   {unreadNotificationsCount}
                 </span>
               )}
@@ -122,7 +122,7 @@ export const Navbar: React.FC = () => {
               <div className="hidden sm:flex items-center gap-2">
                 <Link
                   to="/login"
-                  className="text-sm font-medium text-[#161616] hover:text-[#EA5B3C] px-3 py-2 transition-colors"
+                  className="text-sm font-medium text-[#161616] hover:text-[#D9381E] px-3 py-2 transition-colors"
                 >
                   Masuk
                 </Link>
@@ -168,7 +168,7 @@ export const Navbar: React.FC = () => {
             <Link
               to="/admin"
               onClick={() => setMobileOpen(false)}
-              className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-[#EA5B3C] hover:bg-[#FDF0EC]"
+              className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-[#C22D15] hover:bg-[#FDF0EC]"
             >
               Dashboard Admin
             </Link>
@@ -223,7 +223,7 @@ export const Navbar: React.FC = () => {
               end={item.to === '/'}
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                  isActive ? 'text-[#EA5B3C] font-semibold' : 'text-[#666662]'
+                  isActive ? 'text-[#D9381E] font-semibold' : 'text-[#525252]'
                 }`
               }
             >

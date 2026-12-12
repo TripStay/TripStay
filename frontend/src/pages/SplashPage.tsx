@@ -8,15 +8,15 @@ export const SplashPage: React.FC = () => {
     <div className="min-h-screen bg-[#F4F2EC] relative overflow-hidden flex flex-col items-center justify-between px-6 py-16 text-center">
       {/* Floating editorial geometric accents */}
       <div
-        className="absolute -top-12 -right-12 w-56 h-56 rounded-full border-[28px] border-[#F6D567]/60 animate-float-a pointer-events-none"
+        className="absolute -top-12 -right-12 w-56 h-56 rounded-full border-[28px] border-[#F5D45F]/60 pointer-events-none"
         aria-hidden="true"
       />
       <div
-        className="absolute top-1/3 -left-10 w-28 h-28 rounded-2xl bg-[#9ACBF4]/55 animate-float-b pointer-events-none"
+        className="absolute top-1/3 -left-10 w-28 h-28 rounded-2xl bg-[#9ACBF4]/55 pointer-events-none"
         aria-hidden="true"
       />
       <div
-        className="absolute bottom-28 right-12 w-20 h-20 rounded-full bg-[#EA5B3C]/85 animate-float-c pointer-events-none"
+        className="absolute bottom-28 right-12 w-20 h-20 rounded-full bg-[#D9381E]/85 pointer-events-none"
         aria-hidden="true"
       />
 
@@ -26,7 +26,7 @@ export const SplashPage: React.FC = () => {
 
       <div className="max-w-xl mx-auto space-y-6 z-10 my-auto py-10">
         <p
-          className="text-xs font-bold uppercase tracking-[0.18em] text-[#EA5B3C] hero-stagger"
+          className="text-xs font-bold uppercase tracking-[0.18em] text-[#C22D15] hero-stagger"
           style={{ animationDelay: '140ms' }}
         >
           PERJALANAN &amp; PENGINAPAN KURASI
@@ -36,7 +36,7 @@ export const SplashPage: React.FC = () => {
           style={{ animationDelay: '220ms' }}
         >
           Find Your Stay,{' '}
-          <span className="text-[#EA5B3C] italic">Create Your Story.</span>
+          <span className="text-[#D9381E] italic">Create Your Story.</span>
         </h1>
         <p
           className="text-base text-[#666662] leading-relaxed max-w-md mx-auto hero-stagger"

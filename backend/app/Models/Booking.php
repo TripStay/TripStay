@@ -10,27 +10,35 @@ class Booking extends Model
     use HasFactory;
 
     protected $table = 'bookings';
-<<<<<<< Updated upstream
-    public $timestamps = false; 
-=======
->>>>>>> Stashed changes
 
     protected $fillable = [
+        'booking_code',
         'customer_id',
+        'item_type',
         'room_id',
+        'wisata_id',
         'voucher_id',
         'check_in',
         'check_out',
+        'guests',
+        'notes',
+        'subtotal',
         'discount_amount',
+        'service_fee',
         'total_price',
         'status',
+        'hold_expires_at',
     ];
 
     protected $casts = [
-        'check_in'        => 'date:Y-m-d',
-        'check_out'       => 'date:Y-m-d',
+        'check_in' => 'date:Y-m-d',
+        'check_out' => 'date:Y-m-d',
+        'guests' => 'integer',
+        'subtotal' => 'float',
         'discount_amount' => 'float',
-        'total_price'     => 'float',
+        'service_fee' => 'float',
+        'total_price' => 'float',
+        'hold_expires_at' => 'datetime',
     ];
 
     public function customer()
@@ -43,14 +51,24 @@ class Booking extends Model
         return $this->belongsTo(Room::class);
     }
 
+    public function wisata()
+    {
+        return $this->belongsTo(WisataDestination::class, 'wisata_id');
+    }
+
     public function voucher()
     {
         return $this->belongsTo(Voucher::class);
     }
 
-    public function payment()
+    public function payments()
     {
-        return $this->hasOne(Payment::class);
+        return $this->hasMany(Payment::class);
+    }
+
+    public function latestPayment()
+    {
+        return $this->hasOne(Payment::class)->latestOfMany();
     }
 
     public function review()

@@ -11,7 +11,7 @@ const STATUS_STYLE: Record<BookingStatus, string> = {
   Dikonfirmasi: 'bg-[#FEF8E2] text-[#161616] border-[#F6D567]',
   Menunggu: 'bg-[#EDF6FE] text-[#161616] border-[#9ACBF4]',
   Selesai: 'bg-[#F4F2EC] text-[#161616] border-[#E5E4DE]',
-  Dibatalkan: 'bg-[#FDF0EC] text-[#EA5B3C] border-[#EA5B3C]/30',
+  Dibatalkan: 'bg-[#FDF0EC] text-[#9E2A2B] border-[#D9381E]/30',
 };
 
 export const OrdersPage: React.FC = () => {
@@ -33,7 +33,7 @@ export const OrdersPage: React.FC = () => {
     <div className="bg-[#FAF9F6] min-h-screen pb-24 md:pb-16 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[#C22D15]">
             AKTIVITAS PERJALANAN
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616] mt-1">
@@ -67,15 +67,17 @@ export const OrdersPage: React.FC = () => {
         <div className="space-y-4">
           {userOrders.length === 0 ? (
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-10 text-center space-y-3">
-              <p className="font-display text-xl font-bold text-[#161616]">
+              <div className="space-y-2.5">
+              <p className="font-display text-xl font-bold text-[#171717]">
                 Belum ada riwayat pemesanan.
               </p>
               <Link
                 to="/search"
-                className="inline-block px-5 py-2.5 rounded-xl bg-[#EA5B3C] text-white text-sm font-semibold"
+                className="inline-block px-5 py-2.5 rounded-xl bg-[#D9381E] text-white text-sm font-semibold"
               >
                 Cari Penginapan
               </Link>
+              </div>
             </div>
           ) : (
             userOrders.map((order) => (
@@ -90,7 +92,7 @@ export const OrdersPage: React.FC = () => {
                     className="w-24 h-24 rounded-xl object-cover shrink-0"
                   />
                   <div className="space-y-1">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C8C87]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#525252]">
                       {order.bookingCode}
                     </p>
                     <h2 className="font-display text-lg font-bold text-[#161616]">
@@ -126,7 +128,7 @@ export const OrdersPage: React.FC = () => {
                   {order.status === 'Selesai' && !order.reviewed && (
                     <Link
                       to={`/review/${order.itemType}/${order.itemId}?resId=${order.id}`}
-                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#F6D567] text-[#161616] text-xs font-bold hover:brightness-95"
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#F5D45F] text-[#161616] text-xs font-bold hover:brightness-95"
                     >
                       <Star className="w-3.5 h-3.5" />
                       Tulis Ulasan
@@ -136,7 +138,7 @@ export const OrdersPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => cancelReservation(order.id)}
-                      className="px-3 py-1.5 text-xs font-semibold text-[#EA5B3C] hover:underline"
+                      className="px-3 py-1.5 text-xs font-semibold text-[#D9381E] hover:underline"
                     >
                       Batalkan
                     </button>
@@ -154,7 +156,7 @@ export const OrdersPage: React.FC = () => {
           <div className="bg-white rounded-3xl border border-[#E5E4DE] max-w-md w-full p-6 space-y-5 shadow-editorial-hover animate-fade-slide-up">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#C22D15]">
                   DETAIL PEMESANAN
                 </p>
                 <h3 className="font-display text-xl font-bold text-[#161616]">
@@ -194,7 +196,7 @@ export const OrdersPage: React.FC = () => {
                 <span>{formatIDR(selectedOrder.subtotal)}</span>
               </div>
               {selectedOrder.discount > 0 && (
-                <div className="flex justify-between text-[#EA5B3C]">
+                <div className="flex justify-between text-[#D9381E]">
                   <span>Diskon ({selectedOrder.promoCode})</span>
                   <span>-{formatIDR(selectedOrder.discount)}</span>
                 </div>

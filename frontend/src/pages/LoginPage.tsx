@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mail, Lock, Sparkles } from 'lucide-react';
+import { ArrowLeft, Mail, Lock } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useApp } from '../context/AppContext';
 
@@ -11,30 +11,44 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (login(email, password)) {
-      navigate('/');
+    if (!email.trim() || !password) {
+      showToast('Masukkan email dan password Anda.', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const user = await login(email, password);
+      if (user) {
+        navigate(user.role === 'admin' ? '/admin' : '/');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = async (role: 'user' | 'admin') => {
+    setSubmitting(true);
+    try {
+      const user = await loginAsDemo(role);
+      if (user) {
+        navigate(user.role === 'admin' ? '/admin' : '/');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#F4F2EC] relative overflow-hidden pt-10 pb-24 md:py-12 px-4 flex items-center justify-center">
-      <div
-        className="hidden sm:block absolute -top-10 right-10 w-40 h-40 rounded-full border-[20px] border-[#F6D567]/60 animate-float-a pointer-events-none"
-        aria-hidden="true"
-      />
-      <div
-        className="hidden sm:block absolute bottom-12 left-10 w-24 h-24 rounded-2xl bg-[#9ACBF4]/60 animate-float-b pointer-events-none"
-        aria-hidden="true"
-      />
-
-      <div className="w-full max-w-md bg-white border border-[#E5E4DE] rounded-3xl p-7 sm:p-9 shadow-editorial relative z-10 hero-stagger">
+    <div className="min-h-[calc(100vh-4rem)] bg-[#F5F2EC] relative overflow-hidden pt-10 pb-24 md:py-12 px-4 flex items-center justify-center">
+      <div className="w-full max-w-md bg-white border border-[#DDDDDD] rounded-3xl p-7 sm:p-9 shadow-editorial relative z-10 hero-stagger">
         <div className="flex items-center justify-between mb-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#666662] hover:text-[#161616]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#525252] hover:text-[#171717]"
           >
             <ArrowLeft className="w-4 h-4" />
             Beranda
@@ -43,62 +57,67 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <div className="space-y-1.5 mb-7">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
-            SELAMAT DATANG KEMBALI
+          <p className="text-xs font-bold uppercase tracking-widest text-[#D9381E]">
+            AKUN TRIPSTAY
           </p>
-          <h1 className="font-display text-3xl font-bold text-[#161616]">Masuk ke Trip&amp;Stay</h1>
-          <p className="text-sm text-[#666662]">Masuk untuk melanjutkan perjalanan dan reservasi kamu.</p>
+          <h1 className="font-display text-3xl font-bold text-[#171717]">Masuk ke TripStay</h1>
+          <p className="text-sm text-[#525252]">
+            Masuk untuk mengelola reservasi villa, tiket wisata, dan pembayaran Midtrans.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#161616] mb-1.5">
-              Email atau Username
+            <label htmlFor="login-email" className="block text-xs font-semibold text-[#171717] mb-1.5">
+              Email
             </label>
-            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] focus-within:border-[#161616] focus-within:bg-white transition-colors">
-              <Mail className="w-4 h-4 text-[#8C8C87]" />
+            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] bg-[#FAF9F6] focus-within:border-[#171717] focus-within:bg-white transition-colors">
+              <Mail className="w-4 h-4 text-[#525252]" aria-hidden="true" />
               <input
-                type="text"
+                id="login-email"
+                type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Masukkan email atau username"
-                className="w-full bg-transparent text-sm text-[#161616] placeholder:text-[#8C8C87] focus:outline-none"
+                placeholder="email@contoh.com"
+                className="w-full bg-transparent text-sm text-[#171717] placeholder:text-[#525252]/70"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#161616] mb-1.5">
+            <label htmlFor="login-password" className="block text-xs font-semibold text-[#171717] mb-1.5">
               Password
             </label>
-            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] focus-within:border-[#161616] focus-within:bg-white transition-colors">
-              <Lock className="w-4 h-4 text-[#8C8C87]" />
+            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#DDDDDD] bg-[#FAF9F6] focus-within:border-[#171717] focus-within:bg-white transition-colors">
+              <Lock className="w-4 h-4 text-[#525252]" aria-hidden="true" />
               <input
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan password"
-                className="w-full bg-transparent text-sm text-[#161616] placeholder:text-[#8C8C87] focus:outline-none"
+                className="w-full bg-transparent text-sm text-[#171717] placeholder:text-[#525252]/70"
               />
             </div>
           </div>
 
           <div className="flex items-center justify-between text-xs pt-1">
-            <label className="inline-flex items-center gap-2 text-[#666662] cursor-pointer">
+            <label htmlFor="remember-me" className="inline-flex items-center gap-2 text-[#525252]">
               <input
+                id="remember-me"
                 type="checkbox"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
-                className="rounded border-[#E5E4DE] accent-[#161616]"
+                className="rounded border-[#DDDDDD] accent-[#171717]"
               />
-              Ingat saya
+              Ingat sesi saya
             </label>
             <button
               type="button"
               onClick={() =>
-                showToast('Link atur ulang password (simulasi) telah dikirim ke email Anda.', 'info')
+                showToast('Hubungi admin@tripstay.test untuk reset kata sandi akun.', 'info')
               }
-              className="font-semibold text-[#EA5B3C] hover:underline"
+              className="font-semibold text-[#D9381E] hover:underline"
             >
               Lupa password?
             </button>
@@ -106,56 +125,40 @@ export const LoginPage: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full py-3.5 rounded-xl bg-[#161616] text-white font-semibold text-sm hover:bg-[#2c2c2c] active:scale-[0.99] transition-all shadow-sm"
+            disabled={submitting}
+            className="w-full py-3.5 rounded-xl bg-[#171717] text-white font-semibold text-sm hover:bg-[#2c2c2c] disabled:opacity-60 transition-all shadow-sm"
           >
-            Masuk
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              loginAsDemo('user');
-              navigate('/');
-            }}
-            className="w-full py-3 rounded-xl border border-[#E5E4DE] bg-white text-[#161616] font-semibold text-sm hover:border-[#161616] transition-colors"
-          >
-            G Lanjut dengan Google (Demo)
+            {submitting ? 'Memproses...' : 'Masuk'}
           </button>
         </form>
 
-        {/* Demo Quick Switch */}
-        <div className="mt-6 pt-5 border-t border-[#E5E4DE] space-y-2.5">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-[#8C8C87] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#EA5B3C]" />
-            AKSES CEPAT DEMO FRONTEND
+        <div className="mt-6 pt-5 border-t border-[#DDDDDD] space-y-2.5">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#525252]">
+            AKSES CEPAT AKUN DATABASE DEMO
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => {
-                loginAsDemo('user');
-                navigate('/');
-              }}
-              className="py-2 px-3 rounded-lg bg-[#F4F2EC] hover:bg-[#E5E4DE] text-xs font-semibold text-[#161616] transition-colors"
+              disabled={submitting}
+              onClick={() => handleDemoLogin('user')}
+              className="py-2.5 px-3 rounded-lg bg-[#F5F2EC] hover:bg-[#E5E4DE] disabled:opacity-60 text-xs font-semibold text-[#171717] transition-colors"
             >
               Masuk Tamu (Naufal)
             </button>
             <button
               type="button"
-              onClick={() => {
-                loginAsDemo('admin');
-                navigate('/admin');
-              }}
-              className="py-2 px-3 rounded-lg bg-[#FDF0EC] hover:bg-[#EA5B3C]/20 text-xs font-semibold text-[#EA5B3C] transition-colors"
+              disabled={submitting}
+              onClick={() => handleDemoLogin('admin')}
+              className="py-2.5 px-3 rounded-lg bg-[#FDF0EC] hover:bg-[#D9381E]/15 disabled:opacity-60 text-xs font-semibold text-[#D9381E] transition-colors"
             >
               Masuk Admin
             </button>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-[#666662]">
+        <p className="mt-6 text-center text-xs text-[#525252]">
           Belum punya akun?{' '}
-          <Link to="/register" className="font-bold text-[#EA5B3C] hover:underline">
+          <Link to="/register" className="font-bold text-[#D9381E] hover:underline">
             Daftar di sini
           </Link>
         </p>

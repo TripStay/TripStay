@@ -23,15 +23,15 @@ export const ToastContainer: React.FC = () => {
           toast.type === 'error'
             ? 'border-l-4 border-l-red-500'
             : toast.type === 'info'
-            ? 'border-l-4 border-l-[#9ACBF4]'
-            : 'border-l-4 border-l-[#EA5B3C]';
+            ? 'border-l-4 border-l-[#A8D9FB]'
+            : 'border-l-4 border-l-[#D9381E]';
 
         return (
           <div
             key={toast.id}
             className={`pointer-events-auto flex items-start gap-3 bg-[#161616] text-white px-4 py-3 rounded-xl shadow-editorial-hover ${accent} animate-fade-slide-up`}
           >
-            <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[#F6D567]" />
+            <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[#F5D45F]" />
             <p className="text-sm leading-snug flex-1">{toast.message}</p>
             <button
               onClick={() => dismissToast(toast.id)}

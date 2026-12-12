@@ -3,143 +3,151 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Hotel;
+use App\Models\Review;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class VillaController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Hotel::withCount('rooms')->withMin('rooms', 'base_price');
+        $query = Hotel::with(['photos', 'rooms', 'facilities'])
+            ->where('status', 'active');
 
         if ($request->filled('city')) {
-            $query->where('city', 'like', '%' . $request->city . '%');
+            $query->where('city', 'like', '%' . $request->query('city') . '%');
         }
 
-        // cari berdasarkan nama villa, kota, atau alamat
+        if ($request->filled('region')) {
+            $query->where('region', 'like', '%' . $request->query('region') . '%');
+        }
+
+        if ($request->filled('guests')) {
+            $query->where('max_guests', '>=', (int) $request->query('guests'));
+        }
+
         if ($request->filled('search')) {
-            $keyword = $request->search;
+            $keyword = $request->query('search');
             $query->where(function ($q) use ($keyword) {
                 $q->where('name', 'like', "%{$keyword}%")
                     ->orWhere('city', 'like', "%{$keyword}%")
+                    ->orWhere('region', 'like', "%{$keyword}%")
                     ->orWhere('address', 'like', "%{$keyword}%");
             });
         }
 
+        $hotels = $query->orderByDesc('featured')->orderBy('id')->get();
+        $data = $hotels->map(fn (Hotel $hotel) => $this->transformHotel($hotel));
+
         if ($request->filled('min_rating')) {
-            $query->where('rating', '>=', (float) $request->min_rating);
+            $minRating = (float) $request->query('min_rating');
+            $data = $data->filter(fn (array $item) => $item['rating'] >= $minRating)->values();
         }
-
-        $villas = $query->orderBy('rating', 'desc')->get();
 
         return response()->json([
             'success' => true,
-            'message' => 'Data villa berhasil diambil',
-            'data' => $villas,
+            'message' => 'Data villa berhasil diambil.',
+            'data' => $data,
         ]);
     }
 
-    public function show($id)
+    public function show($idOrSlug)
     {
-        $villa = Villa::with(['rooms', 'reviews.customer'])->find($id);
+        $hotel = Hotel::with(['photos', 'rooms', 'facilities'])
+            ->where(function ($q) use ($idOrSlug) {
+                if (is_numeric($idOrSlug)) {
+                    $q->where('id', (int) $idOrSlug);
+                } else {
+                    $q->where('slug', $idOrSlug);
+                }
+            })
+            ->first();
 
-        if (!$villa) {
+        if (!$hotel) {
             return response()->json([
                 'success' => false,
-                'message' => 'Villa tidak ditemukan',
+                'message' => 'Villa tidak ditemukan.',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data' => $villa,
+            'message' => 'Detail villa berhasil diambil.',
+            'data' => $this->transformHotel($hotel, true),
         ]);
     }
 
-    public function store(Request $request)
+    private function transformHotel(Hotel $hotel, bool $includeReviews = false): array
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'city' => 'required|string|max:100',
-            'address' => 'required|string',
-            'description' => 'nullable|string',
-            'rating' => 'nullable|numeric|min:0|max:5',
-            'image_url' => 'nullable|url|max:255',
-            'facilities' => 'nullable|array',
-        ]);
+        $rooms = $hotel->rooms;
+        $defaultRoom = $rooms->sortBy('base_price')->first();
+        $roomIds = $rooms->pluck('id')->all();
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data villa tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
+        $photos = $hotel->photos->pluck('photo_url')->values()->all();
+        $primary = $hotel->photos->firstWhere('is_primary', true)?->photo_url
+            ?? ($photos[0] ?? '/images/villa-sunset.jpg');
+        if (empty($photos)) {
+            $photos = [$primary];
         }
 
-        $villa = Hotel::create($validator->validated());
+        $bookedDates = [];
+        $reviewsQuery = Review::query()->whereRaw('1 = 0');
+        if (!empty($roomIds)) {
+            $activeBookings = Booking::whereIn('room_id', $roomIds)
+                ->whereIn('status', ['pending', 'paid', 'confirmed', 'checked_in'])
+                ->get(['check_in', 'check_out']);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Villa berhasil ditambahkan',
-            'data' => $villa,
-        ], 201);
-    }
+            foreach ($activeBookings as $b) {
+                $start = $b->check_in->copy();
+                $end = $b->check_out->copy()->subDay();
+                if ($end->lt($start)) {
+                    $end = $start->copy();
+                }
+                foreach (CarbonPeriod::create($start, $end) as $date) {
+                    $bookedDates[] = $date->format('Y-m-d');
+                }
+            }
+            $bookedDates = array_values(array_unique($bookedDates));
+            sort($bookedDates);
 
-    public function update(Request $request, $id)
-    {
-        $villa = Villa::find($id);
-
-        if (!$villa) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Villa tidak ditemukan',
-            ], 404);
+            $reviewsQuery = Review::with('customer')
+                ->whereHas('booking', fn ($q) => $q->whereIn('room_id', $roomIds));
         }
 
-        $validator = Validator::make($request->all(), [
-            'name' => 'sometimes|required|string|max:255',
-            'city' => 'sometimes|required|string|max:100',
-            'address' => 'sometimes|required|string',
-            'description' => 'nullable|string',
-            'rating' => 'nullable|numeric|min:0|max:5',
-            'image_url' => 'nullable|url|max:255',
-            'facilities' => 'nullable|array',
-        ]);
+        $reviewsCount = (clone $reviewsQuery)->count();
+        $avgRating = $reviewsCount > 0 ? round((float) (clone $reviewsQuery)->avg('rating'), 1) : 0.0;
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Input update villa tidak valid',
-                'errors' => $validator->errors(),
-            ], 422);
+        $payload = [
+            'id' => $hotel->id,
+            'slug' => $hotel->slug,
+            'property_type' => $hotel->property_type,
+            'name' => $hotel->name,
+            'location' => $hotel->city,
+            'city' => $hotel->city,
+            'region' => $hotel->region,
+            'address' => $hotel->address,
+            'description' => $hotel->description,
+            'bedrooms' => $hotel->bedrooms,
+            'max_guests' => $hotel->max_guests,
+            'featured' => (bool) $hotel->featured,
+            'status' => $hotel->status,
+            'default_room_id' => $defaultRoom?->id,
+            'price_per_night' => $defaultRoom ? (float) $defaultRoom->base_price : 0.0,
+            'image' => $primary,
+            'gallery' => $photos,
+            'facilities' => $hotel->facilities->pluck('name')->values()->all(),
+            'rating' => $avgRating,
+            'review_count' => $reviewsCount,
+            'booked_dates' => $bookedDates,
+            'rooms' => $rooms->values()->all(),
+        ];
+
+        if ($includeReviews) {
+            $payload['reviews'] = $reviewsQuery->orderByDesc('id')->get();
         }
 
-        $villa->update($validator->validated());
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Data villa berhasil diupdate',
-            'data' => $villa,
-        ]);
-    }
-
-    public function destroy($id)
-    {
-        $villa = Villa::find($id);
-
-        if (!$villa) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Villa tidak ditemukan',
-            ], 404);
-        }
-
-        $villa->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Villa berhasil dihapus',
-        ]);
+        return $payload;
     }
 }

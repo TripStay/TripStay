@@ -4,7 +4,7 @@ import { ArrowLeft, Minus, Plus, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ItemType } from '../types';
 import { AvailabilityCalendar } from '../components/AvailabilityCalendar';
-import { calculateNights, formatIDR } from '../utils/format';
+import { calculateNights, formatIDR, getDefaultDateOffset } from '../utils/format';
 
 export const ReservationPage: React.FC = () => {
   const { type, id } = useParams<{ type: ItemType; id: string }>();
@@ -17,19 +17,27 @@ export const ReservationPage: React.FC = () => {
     itemType === 'wisata' ? wisataList.find((w) => w.id === id) || wisataList[0] : undefined;
 
   const [checkIn, setCheckIn] = useState(
-    bookingDraft && bookingDraft.itemId === id ? bookingDraft.checkIn : '2026-11-22'
+    bookingDraft && bookingDraft.itemId === id ? bookingDraft.checkIn : getDefaultDateOffset(1)
   );
   const [checkOut, setCheckOut] = useState(
     bookingDraft && bookingDraft.itemId === id
       ? bookingDraft.checkOut
       : itemType === 'villa'
-      ? '2026-11-23'
-      : '2026-11-22'
+      ? getDefaultDateOffset(2)
+      : getDefaultDateOffset(1)
   );
   const [guests, setGuests] = useState(
     bookingDraft && bookingDraft.itemId === id ? bookingDraft.guests : 2
   );
   const [notes, setNotes] = useState(bookingDraft?.notes || '');
+
+  if (!villa && !wisata) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <p className="text-sm font-semibold text-[#525252]">Memuat data reservasi...</p>
+      </div>
+    );
+  }
 
   const itemName = villa ? villa.name : wisata!.name;
   const itemLocation = villa ? villa.location : wisata!.location;
@@ -64,12 +72,12 @@ export const ReservationPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#EA5B3C]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#161616] hover:text-[#D9381E]"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali
           </button>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#C22D15]">
             LANGKAH 1 DARI 2
           </span>
         </div>
@@ -92,12 +100,12 @@ export const ReservationPage: React.FC = () => {
                   <h2 className="font-display text-lg font-bold text-[#161616] truncate">
                     {itemName}
                   </h2>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FDF0EC] text-[#EA5B3C] text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FDF0EC] text-[#C22D15] text-[11px] font-bold">
                     Dipilih
                   </span>
                 </div>
-                <p className="text-xs text-[#666662] inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#EA5B3C]" />
+                <p className="text-xs text-[#525252] inline-flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#D9381E]" />
                   {itemLocation}
                 </p>
                 <p className="text-sm font-bold text-[#161616]">
@@ -157,14 +165,14 @@ export const ReservationPage: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-bold text-[#161616] mb-2">
-                  Catatan <span className="text-xs font-normal text-[#8C8C87]">(opsional)</span>
+                  Catatan <span className="text-xs font-normal text-[#525252]">(opsional)</span>
                 </label>
                 <textarea
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Permintaan khusus, jam perkiraan tiba, atau kebutuhan tambahan..."
-                  className="w-full px-4 py-3 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] text-sm text-[#161616] placeholder:text-[#8C8C87] focus:outline-none focus:border-[#161616] focus:bg-white"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] text-sm text-[#161616] placeholder:text-[#737373] focus:border-[#161616] focus:bg-white"
                 />
               </div>
             </div>
@@ -193,7 +201,7 @@ export const ReservationPage: React.FC = () => {
 
               <div className="pt-4 border-t border-[#E5E4DE] flex items-center justify-between">
                 <span className="text-sm font-bold text-[#161616]">Estimasi Subtotal</span>
-                <span className="font-display text-2xl font-bold text-[#EA5B3C]">
+                <span className="font-display text-2xl font-bold text-[#D9381E]">
                   {formatIDR(subtotal)}
                 </span>
               </div>

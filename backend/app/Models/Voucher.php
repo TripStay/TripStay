@@ -14,27 +14,24 @@ class Voucher extends Model
 
     protected $fillable = [
         'code',
-        'name',
+        'title',
+        'subtitle',
         'discount_type',
-        'discount_value',
-        'min_transaction',
+        'discount',
         'max_discount',
-        'quota',
-        'used_count',
-        'valid_from',
-        'valid_until',
-        'is_active',
+        'min_booking',
+        'start_date',
+        'end_date',
+        'status',
+        'created_by_id',
     ];
 
     protected $casts = [
-        'discount_value'  => 'float',
-        'min_transaction' => 'float',
-        'max_discount'    => 'float',
-        'quota'           => 'integer',
-        'used_count'      => 'integer',
-        'valid_from'      => 'date',
-        'valid_until'     => 'date',
-        'is_active'       => 'boolean',
+        'discount' => 'float',
+        'max_discount' => 'float',
+        'min_booking' => 'float',
+        'start_date' => 'date:Y-m-d',
+        'end_date' => 'date:Y-m-d',
     ];
 
     public function bookings()
@@ -44,26 +41,22 @@ class Voucher extends Model
 
     public function validateUsage(float $subtotal): ?string
     {
-        if (!$this->is_active) {
+        if ($this->status !== 'active') {
             return 'Voucher sudah tidak aktif.';
         }
 
         $today = Carbon::today();
 
-        if ($this->valid_from && $today->lt($this->valid_from)) {
+        if ($this->start_date && $today->lt($this->start_date)) {
             return 'Voucher belum berlaku.';
         }
 
-        if ($this->valid_until && $today->gt($this->valid_until)) {
+        if ($this->end_date && $today->gt($this->end_date)) {
             return 'Voucher sudah kedaluwarsa.';
         }
 
-        if ($this->quota !== null && $this->used_count >= $this->quota) {
-            return 'Kuota voucher sudah habis.';
-        }
-
-        if ($subtotal < (float) $this->min_transaction) {
-            return 'Minimal transaksi untuk voucher ini adalah Rp ' . number_format($this->min_transaction, 0, ',', '.');
+        if ($subtotal < (float) $this->min_booking) {
+            return 'Minimal transaksi untuk voucher ini adalah Rp ' . number_format((float) $this->min_booking, 0, ',', '.');
         }
 
         return null;
@@ -71,13 +64,13 @@ class Voucher extends Model
 
     public function calculateDiscount(float $subtotal): float
     {
-        if ($this->discount_type === 'percentage') {
-            $discount = $subtotal * ((float) $this->discount_value / 100);
-            if ($this->max_discount !== null) {
+        if ($this->discount_type === 'percent') {
+            $discount = $subtotal * ((float) $this->discount / 100);
+            if ($this->max_discount !== null && (float) $this->max_discount > 0) {
                 $discount = min($discount, (float) $this->max_discount);
             }
         } else {
-            $discount = (float) $this->discount_value;
+            $discount = (float) $this->discount;
         }
 
         return round(min($discount, $subtotal), 2);

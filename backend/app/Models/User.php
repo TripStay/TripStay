@@ -43,4 +43,10 @@ class User extends Authenticatable
     {
         return $this->hasOne(Partner::class);
     }
+
+    public function isAdmin(): bool
+    {
+        $roleName = $this->role?->role_name;
+        return in_array($roleName, ['Admin', 'Super_Admin'], true);
+    }
 }

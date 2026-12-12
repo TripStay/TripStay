@@ -49,6 +49,8 @@ export const StayCard: React.FC<StayCardProps> = ({
         <img
           src={image}
           alt={name}
+          width={600}
+          height={800}
           loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
@@ -61,14 +63,14 @@ export const StayCard: React.FC<StayCardProps> = ({
         >
           <Heart
             className={`w-4 h-4 transition-colors ${
-              favorited ? 'fill-[#EA5B3C] text-[#EA5B3C]' : 'text-[#161616]'
+              favorited ? 'fill-[#D9381E] text-[#D9381E]' : 'text-[#161616]'
             }`}
           />
         </button>
 
         <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[#161616] text-xs font-semibold">
-          <Star className="w-3.5 h-3.5 fill-[#F6D567] text-[#F6D567]" />
-          <span>{rating.toFixed(1)}</span>
+          <Star className="w-3.5 h-3.5 fill-[#F5D45F] text-[#F5D45F]" />
+          <span>{rating > 0 ? rating.toFixed(1) : 'Baru'}</span>
         </div>
 
         <div className="absolute inset-x-0 bottom-0 p-5 text-white">
@@ -94,6 +96,8 @@ export const StayCard: React.FC<StayCardProps> = ({
         <img
           src={image}
           alt={name}
+          width={800}
+          height={500}
           loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
@@ -104,7 +108,7 @@ export const StayCard: React.FC<StayCardProps> = ({
         >
           <Heart
             className={`w-4 h-4 transition-colors ${
-              favorited ? 'fill-[#EA5B3C] text-[#EA5B3C]' : 'text-[#161616]'
+              favorited ? 'fill-[#D9381E] text-[#D9381E]' : 'text-[#161616]'
             }`}
           />
         </button>
@@ -116,16 +120,16 @@ export const StayCard: React.FC<StayCardProps> = ({
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="inline-flex items-center gap-1 text-xs text-[#666662]">
-              <MapPin className="w-3.5 h-3.5 text-[#EA5B3C]" />
+            <span className="inline-flex items-center gap-1 text-xs text-[#525252]">
+              <MapPin className="w-3.5 h-3.5 text-[#D9381E]" />
               {location}
             </span>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEF8E2] text-[#161616] text-xs font-semibold">
-              <Star className="w-3 h-3 fill-[#F6D567] text-[#F6D567]" />
-              {rating.toFixed(1)}
+              <Star className="w-3 h-3 fill-[#F5D45F] text-[#F5D45F]" />
+              {rating > 0 ? rating.toFixed(1) : 'Baru'}
             </span>
           </div>
-          <h3 className="font-display text-lg font-bold text-[#161616] group-hover:text-[#EA5B3C] transition-colors">
+          <h3 className="font-display text-lg font-bold text-[#161616] group-hover:text-[#D9381E] transition-colors">
             {name}
           </h3>
         </div>
@@ -133,9 +137,9 @@ export const StayCard: React.FC<StayCardProps> = ({
         <div className="pt-2 border-t border-[#E5E4DE]/70 flex items-baseline justify-between">
           <p className="text-base font-bold text-[#161616]">
             {formatIDR(price)}
-            <span className="text-xs font-normal text-[#666662]">{priceUnit}</span>
+            <span className="text-xs font-normal text-[#525252]">{priceUnit}</span>
           </p>
-          <span className="text-xs font-semibold text-[#EA5B3C] group-hover:translate-x-0.5 transition-transform">
+          <span className="text-xs font-semibold text-[#D9381E] group-hover:translate-x-0.5 transition-transform">
             Lihat detail &rarr;
           </span>
         </div>

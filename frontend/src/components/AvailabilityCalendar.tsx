@@ -124,7 +124,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
 
       <div className="grid grid-cols-7 gap-1.5 text-center">
         {WEEKDAYS.map((w) => (
-          <div key={w} className="text-[11px] font-semibold uppercase tracking-wider text-[#8C8C87] py-1">
+          <div key={w} className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] py-1">
             {w}
           </div>
         ))}
@@ -146,7 +146,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
               onClick={() => handleDayClick(cell.dateStr)}
               className={`h-9 rounded-lg text-sm font-medium transition-all duration-150 ${
                 isBooked
-                  ? 'bg-[#FDF0EC] text-[#EA5B3C]/60 line-through cursor-not-allowed'
+                  ? 'bg-[#FDF0EC] text-[#C22D15]/80 line-through cursor-not-allowed'
                   : isSelected
                   ? 'bg-[#161616] text-white font-bold shadow-sm'
                   : isInRange
@@ -170,8 +170,8 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
           <span className="w-2 h-2 rounded-full bg-[#F6D567]" />
           Dipilih
         </span>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF0EC] text-xs font-semibold text-[#EA5B3C]">
-          <span className="w-2 h-2 rounded-full bg-[#EA5B3C]" />
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF0EC] text-xs font-semibold text-[#C22D15]">
+          <span className="w-2 h-2 rounded-full bg-[#C22D15]" />
           Penuh
         </span>
       </div>
@@ -179,7 +179,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
       {/* Selected summary fields */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <div className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8C8C87]">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#525252]">
             {singleDayMode ? 'Tanggal Kunjungan' : 'Check-in'}
           </p>
           <p className="text-sm font-semibold text-[#161616] mt-0.5">
@@ -188,7 +188,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
         </div>
         {!singleDayMode && (
           <div className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8C8C87]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#525252]">
               Check-out
             </p>
             <p className="text-sm font-semibold text-[#161616] mt-0.5">

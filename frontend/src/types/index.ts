@@ -14,9 +14,13 @@ export interface Review {
 
 export interface Villa {
   id: string;
+  backendId?: number;
+  defaultRoomId?: number;
+  slug?: string;
   name: string;
   location: string;
   region: string;
+  address?: string;
   pricePerNight: number;
   rating: number;
   reviewCount: number;
@@ -27,11 +31,14 @@ export interface Villa {
   maxGuests: number;
   bedrooms: number;
   featured?: boolean;
-  bookedDates: string[]; // YYYY-MM-DD
+  status?: string;
+  bookedDates: string[];
 }
 
 export interface Wisata {
   id: string;
+  backendId?: number;
+  slug?: string;
   name: string;
   location: string;
   region: string;
@@ -43,10 +50,12 @@ export interface Wisata {
   openHours: string;
   facilities: string[];
   featured?: boolean;
+  status?: string;
 }
 
 export interface Promo {
   id: string;
+  backendId?: number;
   code: string;
   title: string;
   subtitle: string;
@@ -55,16 +64,23 @@ export interface Promo {
   maxDiscount?: number;
   minTransaction: number;
   validUntil: string;
+  validFromRaw?: string;
+  validUntilRaw?: string;
   status: 'Aktif' | 'Draft' | 'Nonaktif';
   badgeLabel: string;
   terms: string[];
 }
 
 export type BookingStatus = 'Dikonfirmasi' | 'Menunggu' | 'Selesai' | 'Dibatalkan';
-export type PaymentMethod = 'Transfer Bank' | 'E-Wallet (OVO, DANA, GoPay)' | 'Kartu Kredit / Debit';
+export type PaymentMethod =
+  | 'QRIS'
+  | 'Transfer Bank'
+  | 'E-Wallet (OVO, DANA, GoPay)'
+  | 'Kartu Kredit / Debit';
 
 export interface Reservation {
   id: string;
+  backendId?: number;
   bookingCode: string;
   userId: string;
   userName: string;
@@ -83,6 +99,8 @@ export interface Reservation {
   total: number;
   promoCode?: string;
   paymentMethod: PaymentMethod;
+  paymentStatus?: string;
+  midtransOrderId?: string;
   status: BookingStatus;
   createdAt: string;
   reviewed?: boolean;
@@ -90,12 +108,77 @@ export interface Reservation {
 
 export interface AppUser {
   id: string;
+  backendId?: number;
   name: string;
   email: string;
   phone: string;
   role: 'user' | 'admin';
+  roleName?: string;
   status: 'Aktif' | 'Diblokir';
   joinedAt: string;
+}
+
+export interface PartnerItem {
+  id: number;
+  companyName: string;
+  email: string;
+  phone: string;
+  verifyStatus: 'pending' | 'verified' | 'rejected';
+}
+
+export interface AdminDashboardData {
+  total_revenue: number;
+  active_reservations: number;
+  total_bookings: number;
+  total_villas: number;
+  total_wisata: number;
+  total_users: number;
+  total_partners: number;
+  pending_partners: number;
+  pending_hotels: number;
+  total_rooms: number;
+  average_rating: number;
+  review_count: number;
+  monthly_series: Array<{
+    month: string;
+    short_month: string;
+    bookings: number;
+    revenue: number;
+  }>;
+  property_performance: Array<{
+    id: number;
+    name: string;
+    city: string;
+    status: string;
+    bookings_count: number;
+    revenue: number;
+  }>;
+  occupancy_calendar: {
+    days: string[];
+    rows: Array<{
+      hotel_id: number;
+      hotel_name: string;
+      slots: Array<{
+        date: string;
+        occupied: boolean;
+        booking_code?: string | null;
+        status?: string | null;
+      }>;
+    }>;
+  };
+}
+
+export interface AdminReportsData {
+  total_paid_revenue: number;
+  villa_revenue: number;
+  wisata_revenue: number;
+  status_breakdown: Record<string, number>;
+  top_villas: Array<{
+    name: string;
+    city: string;
+    total_bookings: number;
+    paid_revenue: number;
+  }>;
 }
 
 export interface NotificationItem {

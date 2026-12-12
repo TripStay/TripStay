@@ -13,15 +13,24 @@ class Payment extends Model
 
     protected $fillable = [
         'booking_id',
+        'midtrans_order_id',
+        'midtrans_transaction_id',
+        'payment_ref',
         'amount',
         'method',
+        'payment_type',
         'status',
+        'transaction_status',
+        'fraud_status',
+        'snap_token',
         'pay_date',
+        'payment_time',
     ];
 
     protected $casts = [
-        'amount'   => 'float',
+        'amount' => 'float',
         'pay_date' => 'datetime',
+        'payment_time' => 'datetime',
     ];
 
     public function booking()

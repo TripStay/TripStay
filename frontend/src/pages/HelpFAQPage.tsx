@@ -35,7 +35,7 @@ export const HelpFAQPage: React.FC = () => {
     <div className="bg-[#FAF9F6] min-h-screen pb-24 md:pb-16 py-8">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA5B3C]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[#C22D15]">
             PUSAT DUKUNGAN 24/7
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616] mt-1">
@@ -43,14 +43,14 @@ export const HelpFAQPage: React.FC = () => {
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl border border-[#E5E4DE] bg-white">
-          <Search className="w-4 h-4 text-[#EA5B3C]" />
+        <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl border border-[#E5E4DE] bg-white focus-within:border-[#161616]">
+          <Search className="w-4 h-4 text-[#D9381E]" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari pertanyaan..."
-            className="w-full bg-transparent text-sm text-[#161616] placeholder:text-[#8C8C87] focus:outline-none"
+            className="w-full bg-transparent text-sm text-[#161616] placeholder:text-[#737373]"
           />
         </div>
 
@@ -74,13 +74,13 @@ export const HelpFAQPage: React.FC = () => {
                     {faq.question}
                   </span>
                   <ChevronDown
-                    className={`w-4 h-4 text-[#666662] shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-[#EA5B3C]' : ''
+                    className={`w-4 h-4 text-[#525252] shrink-0 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[#D9381E]' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-5 text-sm text-[#666662] leading-relaxed border-t border-[#E5E4DE]/60 pt-3">
+                  <div className="px-5 pb-5 text-sm text-[#525252] leading-relaxed border-t border-[#E5E4DE]/60 pt-3">
                     {faq.answer}
                   </div>
                 )}
@@ -94,7 +94,7 @@ export const HelpFAQPage: React.FC = () => {
           onClick={() => setSupportOpen(true)}
           className="w-full py-4 rounded-2xl bg-[#161616] hover:bg-[#2c2c2c] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
         >
-          <Headphones className="w-4 h-4 text-[#F6D567]" />
+          <Headphones className="w-4 h-4 text-[#F5D45F]" />
           Hubungi Customer Support
         </button>
       </div>
@@ -133,7 +133,7 @@ export const HelpFAQPage: React.FC = () => {
             </div>
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-[#EA5B3C] text-white text-sm font-semibold"
+              className="w-full py-3.5 rounded-xl bg-[#D9381E] hover:bg-[#B82C16] text-white text-sm font-semibold transition-colors"
             >
               Kirim Pesan
             </button>

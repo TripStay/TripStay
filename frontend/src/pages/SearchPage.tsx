@@ -100,7 +100,7 @@ export const SearchPage: React.FC = () => {
       <section className="bg-white border-b border-[#E5E4DE] py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#EA5B3C]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C22D15]">
               PENCARIAN &amp; EKSPLORASI
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#161616] mt-1">
@@ -110,23 +110,23 @@ export const SearchPage: React.FC = () => {
 
           <div className="flex flex-col md:flex-row gap-3">
             <div className="flex-1 flex items-center gap-3 px-4 py-3 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6] focus-within:border-[#161616] focus-within:bg-white transition-colors">
-              <Search className="w-4 h-4 text-[#EA5B3C] shrink-0" />
+              <Search className="w-4 h-4 text-[#D9381E] shrink-0" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari villa, lokasi (Puncak, Bandung, Bali), atau wisata..."
-                className="w-full bg-transparent text-sm text-[#161616] placeholder:text-[#8C8C87] focus:outline-none"
+                className="w-full bg-transparent text-sm text-[#161616] placeholder:text-[#737373]"
               />
             </div>
 
             <div className="flex items-center gap-2">
               <div className="inline-flex items-center gap-2 px-3.5 py-3 rounded-xl border border-[#E5E4DE] bg-white">
-                <SlidersHorizontal className="w-4 h-4 text-[#666662]" />
+                <SlidersHorizontal className="w-4 h-4 text-[#525252]" />
                 <select
                   value={regionFilter}
                   onChange={(e) => setRegionFilter(e.target.value)}
-                  className="bg-transparent text-sm font-medium text-[#161616] focus:outline-none"
+                  className="bg-transparent text-sm font-medium text-[#161616]"
                   aria-label="Filter wilayah"
                 >
                   {regions.map((r) => (
@@ -138,11 +138,11 @@ export const SearchPage: React.FC = () => {
               </div>
 
               <div className="inline-flex items-center gap-2 px-3.5 py-3 rounded-xl border border-[#E5E4DE] bg-white">
-                <ArrowUpDown className="w-4 h-4 text-[#666662]" />
+                <ArrowUpDown className="w-4 h-4 text-[#525252]" />
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortMode)}
-                  className="bg-transparent text-sm font-medium text-[#161616] focus:outline-none"
+                  className="bg-transparent text-sm font-medium text-[#161616]"
                   aria-label="Urutkan hasil"
                 >
                   <option value="recommended">Urutkan: Pilihan</option>
@@ -200,7 +200,7 @@ export const SearchPage: React.FC = () => {
                 setRegionFilter('Semua');
                 handleTabChange('all');
               }}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-[#EA5B3C] text-white text-sm font-semibold"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#D9381E] text-white text-sm font-semibold"
             >
               Reset Filter
             </button>
