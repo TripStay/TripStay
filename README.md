@@ -1,6 +1,6 @@
 # TripStay
 
-Platform reservasi villa, hotel, dan tiket destinasi wisata di 38 provinsi Indonesia untuk proyek kolaborasi UAS mata kuliah Perancangan dan Pemrograman Web (PPW) serta Basis Data (Universitas Negeri Jakarta).
+Platform reservasi villa, hotel, dan tiket destinasi wisata di Indonesia untuk proyek kolaborasi UAS mata kuliah Perancangan dan Pemrograman Web (PPW) serta Basis Data (Universitas Negeri Jakarta).
 
 ## Tautan Layanan Aktif
 - Aplikasi Web (Cloudflare Pages): https://tripstay.me
@@ -12,9 +12,9 @@ Platform reservasi villa, hotel, dan tiket destinasi wisata di 38 provinsi Indon
 | No | Nama | NIM | Peran Utama |
 |---|---|---|---|
 | 1 | Abu Bakar Al Adny | 1313625109 | Project Lead, Integrasi Fullstack, Portal Mitra, Admin Suite, Midtrans, Cloud Deploy |
-| 2 | Najib Katsirun Nawal | 1313625093 | Backend Engineer 2 (REST API, Booking, Payment, Populasi Katalog 38 Provinsi) |
+| 2 | Najib Katsirun Nawal | 1313625093 | Backend Engineer 2 (REST API, Booking, Payment, Populasi Data Katalog) |
 | 3 | Arlan Rosandy | 1313625113 | Backend Engineer 1 (Admin API Controller & Kontrak JSON) |
-| 4 | Muhammad Daffa Haq | 1313625117 | Database Administrator (ERD 19 Tabel, SQL Schema, Seed, Migrasi Midtrans) |
+| 4 | Muhammad Daffa Haq | 1313625117 | Database Administrator (ERD 19 Tabel, Skema SQL, dan Data Awal) |
 | 5 | Argyadipta Ayatullah Daya | 1313625091 | UI/UX Wireframe, Frontend & Pengujian Mobile |
 | 6 | Muhammad Naufal Raisan Fikri | 1313625115 | UI/UX Wireframe & Frontend Design |
 
@@ -25,11 +25,11 @@ TripStay menggunakan arsitektur **Decoupled MVC**:
   - **Model:** `backend/app/Models/` (16 model Eloquent untuk `hotels`, `rooms`, `wisata_destinations`, `bookings`, `payments`, `vouchers`, `partners`, `commissions`, dll.)
   - **Controller:** `backend/app/Http/Controllers/Api/` (`AuthController`, `VillaController`, `RoomController`, `WisataController`, `BookingController`, `PaymentController`, `PartnerController`, `AdminController`, `VoucherController`, `ReviewController`, `CustomerController`, `UploadController`)
   - **Routes:** `backend/routes/api.php`
-  - **Service:** `backend/app/Services/MidtransService.php` (Snap token, verifikasi signature webhook SHA-512, dan perhitungan komisi mitra 10%)
+  - **Service:** `backend/app/Services/MidtransService.php` (Snap token, verifikasi signature webhook SHA-512, dan perhitungan komisi mitra)
 - **Frontend (`frontend/`):** React 18, TypeScript, Vite, Tailwind CSS, dan `exceljs` untuk ekspor laporan `.xlsx`.
   - **Views:** `frontend/src/pages/` (halaman tamu, autentikasi, Portal Mitra `/partner/*`, dan Panel Admin `/admin/*`)
   - **Service & State:** `frontend/src/services/` dan `frontend/src/context/AppContext.tsx`
-- **Database (`database/`):** MySQL 8.0 (`db_tripstay`, 19 tabel relasional) dengan skema awal, seed demo, skrip migrasi Midtrans, serta snapshot data lengkap 38 provinsi.
+- **Database (`database/`):** MySQL 8.0 (`db_tripstay`, 19 tabel relasional) berisi skema tabel, data awal demo, serta salinan data lengkap produksi.
 
 ### Struktur Direktori Utama
 
@@ -51,8 +51,8 @@ TripStay/
 ├── database/
 │   ├── schema.sql            # DDL 19 tabel + index & foreign key
 │   ├── seed.sql              # Akun demo 5 role & sampel awal
-│   ├── migration_midtrans.sql
-│   └── tripstay_live_snapshot.sql  # Dump data lengkap (233 properti, 132 wisata)
+│   ├── migration_midtrans.sql # Tambahan kolom pembayaran Midtrans
+│   └── tripstay_live_snapshot.sql  # Salinan data lengkap database produksi
 └── postman/
     ├── TripStay_Postman_Collection.json
     └── TripStay_Postman_Environment.json
@@ -84,7 +84,7 @@ mysql -u root -p db_tripstay < database/schema.sql
 mysql -u root -p db_tripstay < database/seed.sql
 ```
 
-**Opsi B (Snapshot Data Lengkap 38 Provinsi: 132 Villa, 101 Hotel, 132 Wisata):**
+**Opsi B (Salinan Data Lengkap Produksi):**
 ```bash
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS db_tripstay CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u root -p db_tripstay < database/tripstay_live_snapshot.sql
@@ -152,15 +152,17 @@ npm run dev
 npm run build
 ```
 
-## Akun Demo (Default Password: `password123`)
+## Akun Demo
+
+Seluruh akun demo di bawah memakai password default `password123`.
 
 | Role | Email | Hak Akses |
 |---|---|---|
 | Super Admin | `superadmin@tripstay.test` | Akses penuh Admin Panel, tambah karyawan, monitor sistem |
 | Admin | `admin@tripstay.test` | Kelola properti, wisata, voucher, reservasi, verifikasi mitra |
 | Customer Support | `cs@tripstay.test` | Lihat dashboard, data tamu, dan monitoring sistem |
-| Partner (Mitra) | `partner.nusantara@tripstay.test` | Portal Mitra (`/partner`): kelola properti, wisata, voucher, komisi 90% |
-| Customer (Tamu) | `naufal@tripstay.test` | Pencarian, reservasi anti-bentrok, checkout Midtrans, ulasan |
+| Partner (Mitra) | `partner.nusantara@tripstay.test` | Portal Mitra (`/partner`): kelola properti, wisata, voucher, komisi dan penghasilan |
+| Customer (Tamu) | `naufal@tripstay.test` | Pencarian, reservasi, checkout Midtrans, dan ulasan |
 
 ## Ringkasan Endpoint REST API (`/api/v1`)
 
@@ -190,7 +192,7 @@ Seluruh respons memakai format envelope konsisten: `{ "success": true|false, "me
 - `POST /uploads/image` : unggah gambar sampul lokal (`Partner`, `Admin`, `Super_Admin`, maks 4MB)
 
 ### Portal Mitra (`/partner/*`, Role: `Partner`)
-- `GET /partner/dashboard` : ringkasan omzet kotor, potongan platform 10%, dan penghasilan bersih 90%
+- `GET /partner/dashboard` : ringkasan omzet dan penghasilan mitra
 - `GET|POST|PUT|DELETE /partner/properties` : CRUD properti villa & hotel milik mitra
 - `GET|POST|PUT|DELETE /partner/wisata` : CRUD destinasi wisata milik mitra
 - `GET|POST|PUT|DELETE /partner/vouchers` : CRUD voucher promo buatan mitra
@@ -205,18 +207,18 @@ Seluruh respons memakai format envelope konsisten: `{ "success": true|false, "me
 
 ## Pengujian API (Postman)
 
-Koleksi uji otomatis tersedia pada folder `postman/`:
+File pengujian endpoint API menggunakan Postman tersedia di folder `postman/`:
 - Koleksi: `postman/TripStay_Postman_Collection.json`
 - Environment: `postman/TripStay_Postman_Environment.json`
 
 Cara menjalankan di Postman Desktop / Web:
 1. Import kedua file di atas ke workspace Postman.
 2. Pilih environment **TripStay Production API** (atau ubah `base_url` ke `http://127.0.0.1:8000/api/v1` untuk pengujian lokal).
-3. Jalankan seluruh suite melalui **Collection Runner** secara berurutan (`01` s.d. `22`).
+3. Jalankan seluruh endpoint dari nomor `01` hingga `22` melalui **Collection Runner** untuk mengecek respon setiap API sekaligus.
 
-**Hasil Eksekusi Suite Terhadap API Produksi (`https://api.tripstay.me/api/v1`, 13 Des 2026):**
-- Total request: **22** (termasuk skenario negatif `401`, `403`, `404`, dan bentrok double-booking `422`)
-- Total assertion lulus: **43 / 43 (100.0%)**
+**Hasil Pengujian Terhadap API Produksi (`https://api.tripstay.me/api/v1`, 13 Des 2026):**
+- Total request dijalankan: **22** (mencakup alur normal dan skenario ditolak `401`, `403`, `404`, `422`)
+- Total skenario pengecekan lulus: **43 / 43 (100.0%)**
 - Durasi eksekusi: **32.38 detik**
 
 ## Alur Kerja Git Kelompok
