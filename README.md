@@ -4,7 +4,7 @@ Platform reservasi villa, hotel, dan tiket destinasi wisata di Indonesia untuk p
 
 ## Tautan Layanan Aktif
 - Aplikasi Web (Cloudflare Pages): https://tripstay.me
-- REST API Backend (Azure VM + Laravel 10): https://api.tripstay.me/api/v1/health
+- REST API Backend (Azure VM + Laravel 9): https://api.tripstay.me/api/v1/health
 - Wireframe UI/UX (Figma): https://www.figma.com/design/cu0dsMDW1TRW2kYzQqnQGv/Project-PPW?node-id=23-2
 
 ## Tim Pengembang
@@ -21,8 +21,8 @@ Platform reservasi villa, hotel, dan tiket destinasi wisata di Indonesia untuk p
 ## Tech Stack & Arsitektur MVC
 
 TripStay menggunakan arsitektur **Decoupled MVC**:
-- **Backend (`backend/`):** PHP 8.3, Laravel 10, Laravel Sanctum (Bearer Token Auth), Midtrans Snap SDK, dan Eloquent ORM.
-  - **Model:** `backend/app/Models/` (16 model Eloquent untuk `hotels`, `rooms`, `wisata_destinations`, `bookings`, `payments`, `vouchers`, `partners`, `commissions`, dll.)
+- **Backend (`backend/`):** PHP 8.3, Laravel 9, Laravel Sanctum (Bearer Token Auth), Midtrans Snap SDK, dan Eloquent ORM.
+  - **Model:** `backend/app/Models/` (14 model Eloquent untuk `hotels`, `rooms`, `wisata_destinations`, `bookings`, `payments`, `vouchers`, `partners`, `commissions`, dll.)
   - **Controller:** `backend/app/Http/Controllers/Api/` (`AuthController`, `VillaController`, `RoomController`, `WisataController`, `BookingController`, `PaymentController`, `PartnerController`, `AdminController`, `VoucherController`, `ReviewController`, `CustomerController`, `UploadController`)
   - **Routes:** `backend/routes/api.php`
   - **Service:** `backend/app/Services/MidtransService.php` (Snap token, verifikasi signature webhook SHA-512, dan perhitungan komisi mitra)
@@ -35,7 +35,7 @@ TripStay menggunakan arsitektur **Decoupled MVC**:
 
 ```text
 TripStay/
-├── backend/                  # Laravel 10 REST API (Model & Controller)
+├── backend/                  # Laravel 9 REST API (Model & Controller)
 │   ├── app/Http/Controllers/Api/
 │   ├── app/Models/
 │   ├── app/Services/

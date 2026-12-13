@@ -80,7 +80,7 @@ export const HomePage: React.FC = () => {
                 className="mt-4 text-base sm:text-lg text-[#525252] max-w-xl leading-relaxed hero-stagger"
                 style={{ animationDelay: '180ms' }}
               >
-                Pesan villa dan tiket wisata di Indonesia langsung dari satu halaman, lengkap dengan jadwal ketersediaan.
+                Pesan villa, hotel, dan tiket wisata di Indonesia langsung dari satu halaman, lengkap dengan jadwal ketersediaan.
               </p>
             </div>
 
@@ -136,7 +136,7 @@ export const HomePage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-stretch">
               <label htmlFor="home-search-q" className="lg:col-span-4 flex flex-col justify-center px-3.5 py-2.5 rounded-xl border border-[#949490] bg-[#FAF9F6] focus-within:border-[#171717] focus-within:bg-white transition-colors">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#525252]">
-                  TUJUAN ATAU NAMA VILLA
+                  TUJUAN ATAU NAMA PENGINAPAN
                 </span>
                 <div className="flex items-center gap-2 mt-1">
                   <MapPin className="w-4 h-4 text-[#D9381E] shrink-0" aria-hidden="true" />
@@ -145,7 +145,7 @@ export const HomePage: React.FC = () => {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Cari villa atau tempat wisata..."
+                    placeholder="Cari villa, hotel, atau tempat wisata..."
                     className="w-full min-w-0 bg-transparent text-sm font-medium text-[#171717] placeholder:text-[#595959]"
                   />
                 </div>

@@ -69,7 +69,7 @@ export const PartnerEarningsPage: React.FC = () => {
   return (
     <PartnerLayout
       title="Komisi & Reservasi Masuk"
-      subtitle="Rincian penghasilan bersih mitra (90%), potongan komisi TripStay (10%), dan daftar pesanan tamu."
+      subtitle="Rincian penghasilan bersih mitra, potongan komisi TripStay, dan daftar pesanan tamu."
       action={
         <button
           type="button"
@@ -96,7 +96,7 @@ export const PartnerEarningsPage: React.FC = () => {
               </p>
             </div>
             <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5 shadow-sm">
-              <p className="text-xs font-semibold text-[#525252]">Komisi Platform (10%)</p>
+              <p className="text-xs font-semibold text-[#525252]">Komisi Platform</p>
               <p className="font-display text-2xl font-bold text-[#525252]">
                 {formatIDR(commissions?.summary.platform_share ?? 0)}
               </p>

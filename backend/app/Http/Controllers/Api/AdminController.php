@@ -59,7 +59,7 @@ class AdminController extends Controller
 
             $monthlySeries[] = [
                 'month' => $monthStart->locale('id')->translatedFormat('M Y'),
-                'short_month' => $monthStart->format('M'),
+                'short_month' => $monthStart->locale('id')->translatedFormat('M'),
                 'bookings' => $bookingsCount,
                 'revenue' => $revenueSum,
             ];

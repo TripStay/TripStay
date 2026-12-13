@@ -37,7 +37,7 @@ export const PartnerDashboardPage: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           <Link
             to="/partner/properties"
-            className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl bg-[#D9381E] hover:bg-[#B82D16] text-white text-xs font-bold uppercase tracking-wider"
+            className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl bg-[#D9381E] hover:bg-[#B82D16] text-white text-xs font-semibold"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             Kelola Villa &amp; Hotel
@@ -66,7 +66,7 @@ export const PartnerDashboardPage: React.FC = () => {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-[#DDDDDD] rounded-2xl p-5 shadow-sm space-y-1">
-              <p className="text-xs font-semibold text-[#525252]">Penghasilan Bersih (90%)</p>
+              <p className="text-xs font-semibold text-[#525252]">Penghasilan Bersih Mitra</p>
               <p className="font-display text-2xl font-bold text-[#171717]">
                 {formatIDR(data.net_earnings)}
               </p>

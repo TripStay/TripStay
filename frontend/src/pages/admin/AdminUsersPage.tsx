@@ -159,7 +159,7 @@ export const AdminUsersPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setStaffModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-xl bg-[#D9381E] hover:bg-[#B82D16] text-white text-xs font-bold uppercase tracking-wider"
+            className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-xl bg-[#D9381E] hover:bg-[#B82D16] text-white text-xs font-semibold"
           >
             <UserPlus className="w-4 h-4" aria-hidden="true" />
             Tambah Karyawan
@@ -237,9 +237,9 @@ export const AdminUsersPage: React.FC = () => {
               </option>
               {activeTab === 'all' && <option value="Customer">Customer</option>}
               {activeTab === 'all' && <option value="Partner">Partner</option>}
-              <option value="Customer_Support">Customer_Support</option>
+              <option value="Customer_Support">Customer Support</option>
               <option value="Admin">Admin</option>
-              <option value="Super_Admin">Super_Admin</option>
+              <option value="Super_Admin">Super Admin</option>
             </select>
           )}
 
@@ -392,7 +392,7 @@ export const AdminUsersPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-display text-lg font-bold text-[#171717]">{u.name}</h2>
                       <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold ${getRoleBadgeClass(displayRole)}`}>
-                        {displayRole}
+                        {displayRole.replace(/_/g, ' ')}
                       </span>
                       <span
                         className={`px-3 py-0.5 rounded-full text-[11px] font-bold ${

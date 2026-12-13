@@ -35,7 +35,7 @@ export const AdminIntegrationsPage: React.FC = () => {
           type="button"
           onClick={loadStatus}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-[#171717] hover:bg-[#2c2c2c] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider"
+          className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-[#171717] hover:bg-[#2c2c2c] disabled:opacity-60 text-white text-xs font-semibold"
         >
           <RefreshCw className={`w-4 h-4 text-[#F5D45F] ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Segarkan Status
