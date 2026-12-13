@@ -44,9 +44,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="overflow-x-hidden">
-      {/* HERO SECTION */}
       <section className="relative bg-white pt-10 pb-16 sm:pt-16 sm:pb-24 border-b border-[#E5E4DE]">
-        {/* Decorative floating editorial geometry */}
         <div
           className="hidden sm:block absolute -top-10 -right-14 w-56 h-56 rounded-full border-[28px] border-[#F6D567]/75 animate-float-a pointer-events-none"
           aria-hidden="true"
@@ -84,7 +82,6 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
 
-            {/* Subtle floating hero preview images with varied durations */}
             <div className="hidden lg:flex lg:col-span-4 items-center justify-end gap-4 relative">
               <Link
                 to="/villa/villa-sunset-view"
@@ -109,7 +106,6 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Structured Horizontal Search Box */}
           <form
             onSubmit={handleSearchSubmit}
             className="mt-8 sm:mt-10 bg-white border border-[#E5E4DE] rounded-2xl p-4 sm:p-5 shadow-editorial hero-stagger"
@@ -204,7 +200,6 @@ export const HomePage: React.FC = () => {
             </div>
           </form>
 
-          {/* Trust indicators */}
           <div
             className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-[#666662] hero-stagger"
             style={{ animationDelay: '360ms' }}
@@ -225,7 +220,6 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* PROMO SPESIAL HARI INI (Asymmetric Editorial Promo Bento) */}
       <section className="py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal>
@@ -248,11 +242,9 @@ export const HomePage: React.FC = () => {
           </Reveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Dark Charcoal Promo Card */}
             {primaryPromo && (
               <Reveal delay={80} className="lg:col-span-7">
                 <div className="relative h-full min-h-[260px] rounded-2xl bg-[#161616] text-white p-7 sm:p-9 overflow-hidden flex flex-col justify-between group shadow-editorial">
-                  {/* Geometric accents overlapping */}
                   <div
                     className="absolute -right-8 -top-8 w-44 h-44 rounded-full bg-[#EA5B3C] transition-transform duration-500 group-hover:scale-105"
                     aria-hidden="true"
@@ -295,7 +287,6 @@ export const HomePage: React.FC = () => {
               </Reveal>
             )}
 
-            {/* Mustard Yellow Promo Card */}
             {secondaryPromo && (
               <Reveal delay={180} className="lg:col-span-5">
                 <div className="relative h-full min-h-[260px] rounded-2xl bg-[#F6D567] text-[#161616] p-7 sm:p-9 overflow-hidden flex flex-col justify-between group shadow-editorial">
@@ -338,7 +329,6 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* REKOMENDASI UNTUK KAMU — PILIHAN EDITOR (Warm Sand Editorial Section) */}
       <section className="py-16 sm:py-24 bg-[#F4F2EC] border-y border-[#E5E4DE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -385,7 +375,6 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* WISATA PILIHAN */}
       <section className="py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal>
@@ -473,7 +462,6 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* KATA TAMU (Editorial Pull-Quote Band) */}
       <section className="py-16 sm:py-24 bg-[#FAF9F6] border-t border-[#E5E4DE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal>

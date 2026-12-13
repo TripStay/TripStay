@@ -57,7 +57,7 @@ const DEFAULT_STATE: PersistedState = {
   users: INITIAL_USERS,
   notifications: INITIAL_NOTIFICATIONS,
   reviews: INITIAL_REVIEWS,
-  currentUser: INITIAL_USERS[0], // Muhammad Naufal logged in for instant demo exploration
+  currentUser: INITIAL_USERS[0], // Pre-authenticated demo account.
   favorites: ['villa:villa-sunset-view', 'villa:villa-green-forest', 'wisata:pantai-dreamland'],
   claimedVouchers: ['STAYHEMAT30', 'WEEKEND15', 'NEWUSER50'],
   selectedPromoCode: '',
@@ -96,34 +96,27 @@ interface AppContextValue {
   showToast: (message: string, type?: ToastMessage['type']) => void;
   dismissToast: (id: string) => void;
 
-  // Auth
   login: (emailOrUsername: string, password: string) => boolean;
   loginAsDemo: (role: 'user' | 'admin') => void;
   register: (name: string, email: string, password: string) => boolean;
   logout: () => void;
   updateProfile: (name: string, email: string, phone: string) => void;
 
-  // Favorites
   isFavorite: (type: ItemType, id: string) => boolean;
   toggleFavorite: (type: ItemType, id: string, label?: string) => void;
 
-  // Vouchers & Promos
   claimVoucher: (code: string) => void;
   setSelectedPromoCode: (code: string) => void;
 
-  // Booking Flow
   setBookingDraft: (draft: BookingDraft | null) => void;
   confirmReservation: (paymentMethod: PaymentMethod, promoCode?: string) => Reservation | null;
   cancelReservation: (reservationId: string) => void;
 
-  // Reviews
   addReview: (itemType: ItemType, itemId: string, rating: number, comment: string, reservationId?: string, photoUrl?: string) => void;
 
-  // Notifications
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
 
-  // Admin Operations
   addVilla: (villa: Omit<Villa, 'id' | 'rating' | 'reviewCount' | 'bookedDates'>) => void;
   updateVilla: (villa: Villa) => void;
   deleteVilla: (id: string) => void;
@@ -479,7 +472,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Semua notifikasi ditandai sudah dibaca.', 'info');
   }, [showToast]);
 
-  // Admin operations
   const addVilla = useCallback(
     (villa: Omit<Villa, 'id' | 'rating' | 'reviewCount' | 'bookedDates'>) => {
       const newVilla: Villa = {

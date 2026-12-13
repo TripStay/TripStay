@@ -17,7 +17,6 @@ class VillaController extends Controller
             $query->where('city', 'like', '%' . $request->city . '%');
         }
 
-        // cari berdasarkan nama villa, kota, atau alamat
         if ($request->filled('search')) {
             $keyword = $request->search;
             $query->where(function ($q) use ($keyword) {
@@ -42,7 +41,7 @@ class VillaController extends Controller
 
     public function show($id)
     {
-        $villa = Villa::with(['rooms', 'reviews.customer'])->find($id);
+        $villa = Hotel::with(['rooms', 'reviews.customer'])->find($id);
 
         if (!$villa) {
             return response()->json([
@@ -88,7 +87,7 @@ class VillaController extends Controller
 
     public function update(Request $request, $id)
     {
-        $villa = Villa::find($id);
+        $villa = Hotel::find($id);
 
         if (!$villa) {
             return response()->json([
@@ -126,7 +125,7 @@ class VillaController extends Controller
 
     public function destroy($id)
     {
-        $villa = Villa::find($id);
+        $villa = Hotel::find($id);
 
         if (!$villa) {
             return response()->json([

@@ -80,7 +80,6 @@ export const ReservationPage: React.FC = () => {
 
         <form onSubmit={handleContinue} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-6">
-            {/* Selected Item Summary Card matching Screen 07 */}
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-4 sm:p-5 flex gap-4 items-center">
               <img
                 src={itemImage}
@@ -109,7 +108,6 @@ export const ReservationPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Interactive Date Picker / Availability Calendar */}
             <div className="space-y-2">
               <h3 className="font-display text-xl font-bold text-[#161616]">
                 {itemType === 'villa' ? 'Tanggal Menginap' : 'Tanggal Kunjungan'}
@@ -126,7 +124,6 @@ export const ReservationPage: React.FC = () => {
               />
             </div>
 
-            {/* Guests & Notes */}
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-5 sm:p-6 space-y-5">
               <div>
                 <label className="block text-sm font-bold text-[#161616] mb-2">
@@ -170,7 +167,6 @@ export const ReservationPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Summary Sidebar */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24">
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-editorial space-y-5">
               <h3 className="font-display text-xl font-bold text-[#161616]">

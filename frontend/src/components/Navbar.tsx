@@ -42,7 +42,6 @@ export const Navbar: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <BrandLogo />
 
-          {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-7" aria-label="Navigasi utama">
             {navLinks.map((item) => (
               <Link
@@ -70,7 +69,6 @@ export const Navbar: React.FC = () => {
             </Link>
           </nav>
 
-          {/* Right Actions */}
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
               to="/favorites"
@@ -145,7 +143,6 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="md:hidden border-t border-[#E5E4DE] bg-white px-4 py-4 space-y-2 animate-fade-slide-up">
             {navLinks.map((item) => (
@@ -204,7 +201,6 @@ export const Navbar: React.FC = () => {
         )}
       </header>
 
-      {/* Mobile Bottom Tab Bar (echoing layout reference 02/05/10/11) */}
       <nav
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E5E4DE] grid grid-cols-4 h-16 px-2"
         aria-label="Navigasi bawah"

@@ -70,7 +70,6 @@ export const VillaDetailPage: React.FC = () => {
   return (
     <div className="bg-[#FAF9F6] min-h-screen pb-24 md:pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Top breadcrumb & actions */}
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"
@@ -105,7 +104,6 @@ export const VillaDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Hero Image + Gallery */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 hero-stagger">
           <div className="lg:col-span-9 rounded-3xl overflow-hidden bg-[#E5E4DE] aspect-[16/10] shadow-editorial">
             <img
@@ -132,7 +130,6 @@ export const VillaDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Main Content + Booking Sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-8">
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-8 space-y-5">
@@ -182,7 +179,6 @@ export const VillaDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Availability Calendar (Screen 22) */}
             <div className="space-y-3" id="kalender">
               <div className="flex items-center justify-between">
                 <div>
@@ -206,7 +202,6 @@ export const VillaDetailPage: React.FC = () => {
               />
             </div>
 
-            {/* Ulasan Pengguna */}
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-8 space-y-5">
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -257,7 +252,6 @@ export const VillaDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Sticky Booking Card */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24">
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-7 shadow-editorial space-y-5">
               <div className="flex items-baseline justify-between pb-4 border-b border-[#E5E4DE]">

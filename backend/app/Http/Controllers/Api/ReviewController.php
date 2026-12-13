@@ -46,7 +46,6 @@ class ReviewController extends Controller
         $booking = Booking::with('room.hotel')->find($request->booking_id);
         $user = $request->user();
 
-        // pastikan user cuma bisa review booking miliknya sendiri
         if (!$user->isAdmin() && (!$user->customer || (int) $booking->customer_id !== (int) $user->customer->id)) {
             return response()->json([
                 'success' => false,
@@ -69,7 +68,6 @@ class ReviewController extends Controller
             'comment' => $request->comment,
         ]);
 
-        // hitung ulang rata-rata rating hotel
         if ($booking->room && $booking->room->hotel) {
             $booking->room->hotel->refreshRating();
         }

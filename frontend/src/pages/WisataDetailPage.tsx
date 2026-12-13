@@ -78,7 +78,6 @@ export const WisataDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Hero Image */}
         <div className="rounded-3xl overflow-hidden aspect-[16/8] bg-[#E5E4DE] shadow-editorial hero-stagger">
           <img src={wisata.image} alt={wisata.name} className="w-full h-full object-cover" />
         </div>
@@ -176,7 +175,6 @@ export const WisataDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Ticket Booking Card */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24">
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 sm:p-7 shadow-editorial space-y-5">
               <div className="pb-4 border-b border-[#E5E4DE]">

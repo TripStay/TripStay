@@ -42,7 +42,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     <div className="min-h-[calc(100vh-4rem)] bg-[#F4F2EC]/60 pb-20 md:pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar */}
           <aside className="lg:w-64 shrink-0 space-y-4">
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-4 space-y-1.5 shadow-sm">
               <div className="px-3 py-2 mb-2 border-b border-[#E5E4DE]">
@@ -95,7 +94,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </div>
           </aside>
 
-          {/* Main Admin Workspace */}
           <main className="flex-1 min-w-0 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-sm">
               <div>

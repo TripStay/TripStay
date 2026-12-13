@@ -6,7 +6,6 @@ import { BrandLogo } from '../components/BrandLogo';
 export const SplashPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F4F2EC] relative overflow-hidden flex flex-col items-center justify-between px-6 py-16 text-center">
-      {/* Floating editorial geometric accents */}
       <div
         className="absolute -top-12 -right-12 w-56 h-56 rounded-full border-[28px] border-[#F6D567]/60 animate-float-a pointer-events-none"
         aria-hidden="true"
@@ -65,7 +64,6 @@ export const SplashPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Scenic bottom showcase pill */}
       <div
         className="w-full max-w-3xl rounded-3xl overflow-hidden border border-[#E5E4DE] bg-white shadow-editorial relative h-44 sm:h-56 hero-stagger"
         style={{ animationDelay: '450ms' }}

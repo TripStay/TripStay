@@ -123,7 +123,6 @@ export const LoginPage: React.FC = () => {
           </button>
         </form>
 
-        {/* Demo Quick Switch */}
         <div className="mt-6 pt-5 border-t border-[#E5E4DE] space-y-2.5">
           <p className="text-[10px] font-bold uppercase tracking-widest text-[#8C8C87] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-[#EA5B3C]" />

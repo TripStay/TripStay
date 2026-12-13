@@ -28,7 +28,7 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
       const d = new Date(checkIn + 'T00:00:00');
       if (!Number.isNaN(d.getTime())) return d;
     }
-    return new Date(2026, 10, 1); // November 2026 default matching reference
+    return new Date(2026, 10, 1); // Default to November 2026 to match seeded availability.
   }, [checkIn]);
 
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
@@ -160,7 +160,6 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
         })}
       </div>
 
-      {/* Legend matching screen 22 */}
       <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#E5E4DE]">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F2EC] text-xs font-semibold text-[#161616]">
           <span className="w-2 h-2 rounded-full bg-white border border-[#161616]/30" />
@@ -176,7 +175,6 @@ export const AvailabilityCalendar: React.FC<AvailabilityCalendarProps> = ({
         </span>
       </div>
 
-      {/* Selected summary fields */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <div className="px-3.5 py-2.5 rounded-xl border border-[#E5E4DE] bg-[#FAF9F6]">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8C8C87]">

@@ -13,7 +13,6 @@ class CustomerController extends Controller
     {
         $query = Customer::with('user');
 
-        // filter pencarian berdasarkan nama, email, atau no hp
         if ($request->filled('search')) {
             $keyword = $request->search;
             $query->where(function ($q) use ($keyword) {

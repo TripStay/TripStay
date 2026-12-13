@@ -38,7 +38,6 @@ class RoomController extends Controller
             $query->where('base_price', '<=', (float) $request->max_price);
         }
 
-        // filter kamar yang kosong di rentang tanggal tertentu
         if ($request->filled('check_in') && $request->filled('check_out')) {
             $checkIn = $request->check_in;
             $checkOut = $request->check_out;

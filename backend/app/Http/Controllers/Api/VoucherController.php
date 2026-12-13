@@ -13,7 +13,6 @@ class VoucherController extends Controller
     {
         $query = Voucher::query();
 
-        // default cuma tampilkan voucher yang aktif
         if (!$request->boolean('all')) {
             $query->where('is_active', true);
         }
@@ -79,7 +78,6 @@ class VoucherController extends Controller
             ], 422);
         }
 
-        // hitung potongan diskon
         $discount = $voucher->calculateDiscount($subtotal);
 
         return response()->json([

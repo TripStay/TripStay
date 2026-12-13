@@ -25,7 +25,6 @@ export const PromosPage: React.FC = () => {
           </h1>
         </div>
 
-        {/* Hero Promo Banner */}
         <div className="relative rounded-3xl bg-[#161616] text-white p-7 sm:p-10 overflow-hidden shadow-editorial">
           <div
             className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#EA5B3C]"
@@ -124,7 +123,6 @@ export const PromoDetailPage: React.FC = () => {
           Kembali ke Promo
         </button>
 
-        {/* Banner matching Screen 16 */}
         <div className="rounded-3xl bg-[#F6D567] text-[#161616] p-8 text-center space-y-3 shadow-editorial">
           <p className="font-display text-4xl sm:text-5xl font-bold">
             {promo.discountType === 'percent'

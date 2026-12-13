@@ -33,7 +33,6 @@ class AuthController extends Controller
 
         DB::beginTransaction();
         try {
-            // menyimpan ke tabel user
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
@@ -41,7 +40,6 @@ class AuthController extends Controller
                 'role' => 'customer',
             ]);
 
-            // menyimpan data profil ke tabel customers
             $customer = Customer::create([
                 'user_id' => $user->id,
                 'name' => $request->name,
@@ -92,7 +90,6 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        // mengecek email & password cocok atau enggak
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,

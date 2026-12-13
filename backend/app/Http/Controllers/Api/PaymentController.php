@@ -16,7 +16,6 @@ class PaymentController extends Controller
         $user = $request->user();
         $query = Payment::with('booking.room.hotel');
 
-        // selain admin, hanya ambil riwayat pembayaran milik sendiri
         if (!$user->isAdmin()) {
             if (!$user->customer) {
                 return response()->json([
@@ -83,7 +82,6 @@ class PaymentController extends Controller
 
         DB::beginTransaction();
         try {
-            // catat pembayaran baru
             $payment = Payment::create([
                 'booking_id' => $booking->id,
                 'amount' => $request->amount,
@@ -92,7 +90,6 @@ class PaymentController extends Controller
                 'pay_date' => now(),
             ]);
 
-            // update status booking jadi paid
             $booking->update([
                 'status' => 'paid',
             ]);

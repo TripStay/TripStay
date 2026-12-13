@@ -70,7 +70,6 @@ const AppShell: React.FC = () => {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/help" element={<HelpFAQPage />} />
 
-          {/* Admin Suite */}
           <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/admin/villas" element={<AdminVillasPage />} />
           <Route path="/admin/wisata" element={<AdminWisataPage />} />

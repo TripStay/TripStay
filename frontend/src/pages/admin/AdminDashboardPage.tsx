@@ -38,7 +38,6 @@ export const AdminDashboardPage: React.FC = () => {
         </Link>
       }
     >
-      {/* Ringkasan Aktivitas */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
           <div
@@ -54,7 +53,6 @@ export const AdminDashboardPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Statistik Reservasi SVG Chart */}
       <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -87,7 +85,6 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Pesanan Terbaru */}
       <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-bold text-[#161616]">Pesanan Terbaru</h2>

@@ -19,7 +19,6 @@ class BookingController extends Controller
         $user = $request->user();
         $query = Booking::with(['customer', 'room.hotel', 'voucher', 'payment']);
 
-        // kalau bukan admin, cuma bisa lihat booking miliknya sendiri
         if (!$user->isAdmin()) {
             if (!$user->customer) {
                 return response()->json([
@@ -72,7 +71,6 @@ class BookingController extends Controller
             ], 422);
         }
 
-        // tentukan customer_id (admin bisa pilih, user biasa pakai akun sendiri)
         if ($user->isAdmin()) {
             $customerId = $request->customer_id ?? optional($user->customer)->id;
             if (!$customerId) {
@@ -100,7 +98,6 @@ class BookingController extends Controller
             ], 409);
         }
 
-        // cek tanggal bentrok
         if (!$room->isAvailableForDates($request->check_in, $request->check_out)) {
             return response()->json([
                 'success' => false,
@@ -113,7 +110,6 @@ class BookingController extends Controller
         $totalNights = $checkIn->diffInDays($checkOut);
         $subtotal = $totalNights * (float) $room->base_price;
 
-        // cek voucher kalau user pakai kode promo
         $voucher = null;
         if ($request->filled('voucher_id')) {
             $voucher = Voucher::find($request->voucher_id);
@@ -231,7 +227,6 @@ class BookingController extends Controller
         try {
             $booking->update(['status' => 'cancelled']);
 
-            // kalau sudah bayar, ubah status payment jadi refunded
             if ($booking->payment && $booking->payment->status === 'paid') {
                 $booking->payment->update(['status' => 'refunded']);
             }

@@ -16,7 +16,6 @@
   }
 }
 
-/* Editorial scroll reveal */
 .reveal-item {
   opacity: 0;
   transform: translateY(22px);
@@ -31,7 +30,6 @@
   transform: translateY(0);
 }
 
-/* Staggered hero entrance */
 .hero-stagger {
   opacity: 0;
   transform: translateY(18px);
@@ -45,7 +43,6 @@
   }
 }
 
-/* Floating geometric shapes & decorative cards */
 @keyframes floatGentleA {
   0%, 100% {
     transform: translateY(0px);
@@ -85,7 +82,6 @@
   animation: floatGentleC 4.9s ease-in-out infinite;
 }
 
-/* Subtle scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -104,7 +100,6 @@
   background: #a9a79e;
 }
 
-/* Respect user reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -16,11 +16,9 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::prefix('v1')->group(function () {
-    // Public Auth
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
 
-    // Public Catalog
     Route::get('/villas', [VillaController::class, 'index']);
     Route::get('/villas/{id}', [VillaController::class, 'show']);
 
@@ -34,28 +32,23 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/reviews', [ReviewController::class, 'index']);
 
-    // Authenticated Customer & Admin Routes
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-        // Booking
         Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);
         Route::get('/bookings/{id}', [BookingController::class, 'show']);
         Route::patch('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
 
-        // Payment
         Route::get('/payments', [PaymentController::class, 'index']);
         Route::post('/payments/pay', [PaymentController::class, 'pay']);
         Route::get('/payments/{booking_id}', [PaymentController::class, 'showByBooking']);
 
-        // Review
         Route::post('/reviews', [ReviewController::class, 'store']);
         Route::delete('/reviews/{id}', [ReviewController::class, 'destroy']);
 
-        // Admin-only Management Routes
         Route::middleware('admin')->group(function () {
             Route::post('/villas', [VillaController::class, 'store']);
             Route::put('/villas/{id}', [VillaController::class, 'update']);

@@ -59,7 +59,6 @@ export const AdminReportsPage: React.FC = () => {
         </button>
       }
     >
-      {/* Ringkasan Laporan matching Screen 27 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-[#E5E4DE] rounded-2xl p-5 shadow-sm">
           <p className="font-display text-3xl font-bold text-[#161616]">{reservations.length}</p>
@@ -81,7 +80,6 @@ export const AdminReportsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tren Pendapatan SVG Chart */}
       <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -141,7 +139,6 @@ export const AdminReportsPage: React.FC = () => {
         </svg>
       </div>
 
-      {/* Ringkasan */}
       <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-sm space-y-2">
         <h2 className="font-display text-xl font-bold text-[#161616]">Ringkasan</h2>
         <p className="text-sm text-[#666662]">

@@ -133,7 +133,6 @@ export const CheckoutPage: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-6">
-            {/* Ringkasan Pesanan */}
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-5 flex gap-4 items-center">
               <img
                 src={itemImage}
@@ -158,7 +157,6 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Promo Code Input matching Screen 08 */}
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-5 sm:p-6 space-y-3">
               <label className="flex items-center gap-2 text-sm font-bold text-[#161616]">
                 <Tag className="w-4 h-4 text-[#EA5B3C]" />
@@ -207,7 +205,6 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Metode Pembayaran */}
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-5 sm:p-6 space-y-3">
               <h3 className="font-display text-xl font-bold text-[#161616]">Metode Pembayaran</h3>
               <div className="space-y-2.5">
@@ -239,7 +236,6 @@ export const CheckoutPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Rincian Biaya */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24">
             <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 shadow-editorial space-y-5">
               <h3 className="font-display text-xl font-bold text-[#161616]">Rincian Biaya</h3>

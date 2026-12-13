@@ -148,7 +148,6 @@ export const OrdersPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Order Detail Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 bg-[#161616]/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-[#E5E4DE] max-w-md w-full p-6 space-y-5 shadow-editorial-hover animate-fade-slide-up">

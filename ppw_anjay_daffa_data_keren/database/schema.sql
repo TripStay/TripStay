@@ -1,8 +1,3 @@
--- =========================================================================
--- DATABASE SCHEMA: SISTEM BOOKING & MANAJEMEN HOTEL (MySQL / MariaDB)
--- Sesuai ERD Relational Schema v2.0 (15 Tabel)
--- =========================================================================
-
 CREATE DATABASE IF NOT EXISTS `db_booking_hotel`
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_unicode_ci;
@@ -29,10 +24,6 @@ DROP TABLE IF EXISTS `facilities`;
 DROP TABLE IF EXISTS `roles`;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- -------------------------------------------------------------------------
--- GELOMBANG 1: TABEL INDUK (MASTER)
--- -------------------------------------------------------------------------
-
 CREATE TABLE `roles` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `role_name` ENUM('Customer', 'Partner', 'Admin', 'Super_Admin', 'Customer_Support') NOT NULL,
@@ -46,10 +37,6 @@ CREATE TABLE `facilities` (
   `type` VARCHAR(50) NOT NULL COMMENT 'Contoh: Umum, Kamar, Olahraga, Bisnis',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-
--- -------------------------------------------------------------------------
--- GELOMBANG 2: AUTENTIKASI PENGGUNA
--- -------------------------------------------------------------------------
 
 CREATE TABLE `users` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -65,10 +52,6 @@ CREATE TABLE `users` (
   CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
-
--- -------------------------------------------------------------------------
--- GELOMBANG 3: PROFIL PENGGUNA & VOUCHER
--- -------------------------------------------------------------------------
 
 CREATE TABLE `customers` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -111,10 +94,6 @@ CREATE TABLE `vouchers` (
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
--- -------------------------------------------------------------------------
--- GELOMBANG 4: PROPERTI HOTEL
--- -------------------------------------------------------------------------
-
 CREATE TABLE `hotels` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `partner_id` INT UNSIGNED NOT NULL,
@@ -133,10 +112,6 @@ CREATE TABLE `hotels` (
   CONSTRAINT `fk_hotels_verified_by_admin` FOREIGN KEY (`verified_by_admin_id`) REFERENCES `users` (`id`)
     ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
-
--- -------------------------------------------------------------------------
--- GELOMBANG 5: DETAIL HOTEL & KAMAR
--- -------------------------------------------------------------------------
 
 CREATE TABLE `hotel_photos` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -172,10 +147,6 @@ CREATE TABLE `hotel_facilities` (
     ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- -------------------------------------------------------------------------
--- GELOMBANG 6: INVENTORI HARIAN & TRANSAKSI BOOKING
--- -------------------------------------------------------------------------
-
 CREATE TABLE `room_inventory` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `room_id` INT UNSIGNED NOT NULL,
@@ -209,10 +180,6 @@ CREATE TABLE `bookings` (
   CONSTRAINT `fk_bookings_voucher` FOREIGN KEY (`voucher_id`) REFERENCES `vouchers` (`id`)
     ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
-
--- -------------------------------------------------------------------------
--- GELOMBANG 7: PEMBAYARAN, PEMBATALAN, ULASAN, KOMPLAIN & KOMISI
--- -------------------------------------------------------------------------
 
 CREATE TABLE `payments` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,

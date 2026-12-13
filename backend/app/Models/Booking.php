@@ -10,15 +10,12 @@ class Booking extends Model
     use HasFactory;
 
     protected $table = 'bookings';
-<<<<<<< Updated upstream
-    public $timestamps = false; 
-=======
->>>>>>> Stashed changes
 
     protected $fillable = [
         'customer_id',
         'room_id',
         'voucher_id',
+        'booking_code',
         'check_in',
         'check_out',
         'discount_amount',

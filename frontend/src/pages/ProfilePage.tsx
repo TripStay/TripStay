@@ -79,7 +79,6 @@ export const ProfilePage: React.FC = () => {
       <div className="max-w-2xl mx-auto px-4 sm:px-6 space-y-6">
         <h1 className="font-display text-3xl font-bold text-[#161616]">Profil Pengguna</h1>
 
-        {/* User Card matching Screen 11 */}
         <div className="bg-white border border-[#E5E4DE] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-[#161616] text-white font-display text-xl font-bold flex items-center justify-center shrink-0">
@@ -110,7 +109,6 @@ export const ProfilePage: React.FC = () => {
           </span>
         </div>
 
-        {/* Menu List */}
         <div className="space-y-2.5">
           {menuItems.map((item) => {
             const Icon = item.icon;
@@ -171,7 +169,6 @@ export const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Edit Profile Modal */}
       {editOpen && (
         <div className="fixed inset-0 z-50 bg-[#161616]/50 backdrop-blur-sm flex items-center justify-center p-4">
           <form
@@ -221,7 +218,6 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Account Settings Modal */}
       {settingsOpen && (
         <div className="fixed inset-0 z-50 bg-[#161616]/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-[#E5E4DE] max-w-md w-full p-6 space-y-5 shadow-editorial-hover">

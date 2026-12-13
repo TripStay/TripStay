@@ -61,7 +61,7 @@ class TripStayApiTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->getJson('/api/v1/hotels?city=Bali')
+        $this->getJson('/api/v1/villas?city=Bali')
             ->assertStatus(200)
             ->assertJsonCount(1, 'data');
 
@@ -155,14 +155,14 @@ class TripStayApiTest extends TestCase
         $room = Room::where('room_number', '102')->first();
 
         $this->actingAs($customerUser, 'sanctum')
-            ->postJson('/api/v1/hotels', [
+            ->postJson('/api/v1/villas', [
                 'name'    => 'Hotel Ilegal',
                 'city'    => 'Jakarta',
                 'address' => 'Jl. Test',
             ])->assertStatus(403);
 
         $this->actingAs($adminUser, 'sanctum')
-            ->postJson('/api/v1/hotels', [
+            ->postJson('/api/v1/villas', [
                 'name'    => 'TripStay Bandung',
                 'city'    => 'Bandung',
                 'address' => 'Jl. Dago No. 1',
